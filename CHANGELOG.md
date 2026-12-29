@@ -1,11 +1,16 @@
 # Changelog
 
+## 2.2.0
+
+- Bullets leave only a straight cut in the slowed rain, slicing glyphs in half: no more shockwave or loose glyphs around it
+- 70 quotes from the trilogy, up from 29, and no character names under them
+
 ## 2.1.0
 
 - The name is Matrix Rain New Tab again, with credit to the film
-- Bullet time has bullets: you never see them, only the straight cut they leave in the slowed rain, slicing glyphs in half
+- Bullet time has bullets: you never see them, only the shockwave that lights up the code in the air and the cut they leave in the slowed rain
 - Wilder rain: crawling and sprinting streams, sudden stalls, uneven lengths and brightness
-- 70 quotes from the trilogy; your own phrases are added to them
+- 29 quotes from the trilogy, with who says them; your own phrases are added to them
 - Clicks knock glyphs out of the rain, and each minute of the clock crumbles into the next
 - Smaller clock
 

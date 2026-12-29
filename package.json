@@ -1,6 +1,6 @@
 {
   "name": "matrix-rain-new-tab",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Interactive digital rain for the Chrome New Tab page",
   "type": "module",
