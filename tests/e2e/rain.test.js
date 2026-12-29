@@ -56,6 +56,7 @@ test('clicks, holding, smith, dejavu, say and the Konami code run without errors
   for (const command of ['smith', 'dejavu', 'say Hello there']) await run(page, command);
   for (const key of ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a']) await page.keyboard.press(key);
   await expect(page.locator('html')).toHaveAttribute('data-the-one', '');
+  await expect(page.locator('#query')).toHaveCSS('color', 'rgb(255, 196, 0)');
   await expect(page.getByRole('searchbox')).toHaveValue('');
   await run(page, '3d on');
   await page.waitForTimeout(500);

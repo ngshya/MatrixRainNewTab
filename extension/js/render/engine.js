@@ -118,6 +118,7 @@ export class Engine {
     this.forces.clear();
     this.time.release();
     this.#oneLeft = 0;
+    this.onTheOne(false);
     this.stop();
     this.#applyOptions();
     this.#buildAtlases();

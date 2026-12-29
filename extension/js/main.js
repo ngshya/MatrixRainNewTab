@@ -2,7 +2,7 @@ import { rollEasterEgg } from './core/easter.js';
 import { createRng } from './core/rng.js';
 import { KONAMI, createSequence } from './core/sequence.js';
 import { DEFAULTS, sanitize } from './core/settings.js';
-import { THEMES } from './core/themes.js';
+import { THE_ONE, THEMES } from './core/themes.js';
 import * as platform from './platform.js';
 import { Engine } from './render/engine.js';
 import { createHelp } from './ui/help.js';
@@ -31,15 +31,23 @@ const engine = new Engine({
   settings,
   reducedMotion: motion.matches,
   onTime: (text) => { time.textContent = text; },
-  onTheOne: (active) => root.toggleAttribute('data-the-one', active),
+  onTheOne: (active) => {
+    root.toggleAttribute('data-the-one', active);
+    showColours();
+  },
 });
+
+function showColours() {
+  const { body, head } = root.hasAttribute('data-the-one') ? THE_ONE : THEMES[settings.theme];
+  root.style.setProperty('--body', body);
+  root.style.setProperty('--head', head);
+}
 
 let shownLinks;
 function show() {
   root.dataset.theme = settings.theme;
   root.dataset.pill = settings.pill;
-  root.style.setProperty('--body', THEMES[settings.theme].body);
-  root.style.setProperty('--head', THEMES[settings.theme].head);
+  showColours();
   time.hidden = !settings.clock;
   for (const pill of document.querySelectorAll('[data-pill-choice]')) {
     pill.setAttribute('aria-pressed', String(pill.dataset.pillChoice === settings.pill));
