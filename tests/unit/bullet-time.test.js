@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRng } from '../../extension/js/core/rng.js';
 import { Ballistics } from '../../extension/js/core/ballistics.js';
+import { forEachBulletGlyph, forEachWakeGlyph } from '../../extension/js/core/bullet-shape.js';
 import { Sparks } from '../../extension/js/core/sparks.js';
 import { QUOTES } from '../../extension/js/core/quotes.js';
 
@@ -56,6 +57,39 @@ test('it opens a gap in the rain, which heals only as the world moves on', () =>
   for (let i = 0; i < 120; i++) b.step(FRAME, FRAME, false, target, view);
   assert.equal(b.bullets.length, 0);
   assert.equal(shift(b, 640, 301).y, 301);
+});
+
+test('it comes from afar: it grows along the way, and so does its cut', () => {
+  const b = make();
+  b.fire(target, view);
+  const [bullet] = b.bullets;
+  assert.ok(b.scaleAt(bullet, bullet.total * 0.9) > b.scaleAt(bullet, bullet.total * 0.1) * 1.8);
+  assert.ok(b.scaleAt(bullet, 0) > 0.2 && b.scaleAt(bullet, bullet.total) < 3);
+});
+
+test('the bullet is a solid made of glyphs: pointed, lit from above, spinning', () => {
+  const shape = (spin) => { const out = []; forEachBulletGlyph(spin, (along, across, light, glyph) => out.push({ along, across, light, glyph })); return out; };
+  const points = shape(0);
+  assert.ok(points.length > 120 && points.length < 500, String(points.length));
+  const width = (from, to) => Math.max(...points.filter((p) => p.along >= from && p.along < to).map((p) => Math.abs(p.across)));
+  assert.ok(width(0.4, 0.51) < width(-0.4, 0) * 0.6, 'the nose tapers');
+  for (const p of points) assert.ok(Math.abs(p.along) <= 0.5 && p.light >= 0 && p.light <= 1 && p.glyph >= 0 && p.glyph < 1);
+  const mean = (list) => list.reduce((sum, p) => sum + p.light, 0) / list.length;
+  assert.ok(mean(points.filter((p) => p.across < 0)) > mean(points.filter((p) => p.across > 0)));
+  assert.notDeepEqual(shape(0.3), points);
+});
+
+test('the wake is rings of glyphs that widen and fade behind it', () => {
+  const rings = new Map();
+  forEachWakeGlyph(0, (behind, across, level, glyph, ring) => {
+    assert.ok(behind > 0 && level > 0 && level < 1 && glyph >= 0 && glyph < 1);
+    const r = rings.get(ring) ?? { size: 0, level };
+    r.size = Math.max(r.size, Math.abs(across));
+    rings.set(ring, r);
+  });
+  const list = [...rings.values()];
+  assert.ok(list.length >= 5);
+  assert.ok(list.at(-1).size > list[0].size && list.at(-1).level < list[0].level);
 });
 
 test('sparks fly, fall, fade and stay bounded', () => {

@@ -1,4 +1,5 @@
 import { Ballistics } from '../core/ballistics.js';
+import { forEachBulletGlyph, forEachWakeGlyph } from '../core/bullet-shape.js';
 import { ClockOverlay, clockMask, formatTime } from '../core/clock.js';
 import { DejaVu } from '../core/dejavu.js';
 import { effective } from '../core/effective.js';
@@ -18,6 +19,7 @@ const CELL = 16;
 const FAR_CELL = 10;
 const FAR_LEVEL = 0.32;
 const FAR_DENSITY = 0.6; // it has 2.5 times the cells, and is barely noticed
+const BULLET_LENGTH = 170;
 const INVISIBLE = 0.035;
 const MAX_STEP = 0.05;
 const CLOCK_CHECK = 0.25;
@@ -431,39 +433,25 @@ export class Engine {
     });
   }
 
+  // Made of the same glyphs as everything else, only smaller and denser.
   #drawBullets() {
-    const { ctx } = this;
-    for (const bullet of this.ballistics.bullets) {
-      if (this.ballistics.landed(bullet)) continue;
-      const { x, y } = this.ballistics.position(bullet);
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(Math.atan2(bullet.uy, bullet.ux));
-      // Rings of compressed air, wider as they age.
-      ctx.strokeStyle = this.theme.head;
-      for (let i = 0; i < 12; i++) {
-        ctx.globalAlpha = 0.6 * (1 - i / 12);
-        ctx.lineWidth = 2 - i * 0.12;
-        ctx.beginPath();
-        ctx.ellipse(-44 - i * 34, 0, 4 + i * 1.3, 11 + i * 3.6, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      const brass = ctx.createLinearGradient(0, -10, 0, 10);
-      for (const [stop, color] of [[0, '#4a2c0c'], [0.25, '#e2a850'], [0.4, '#fff0c0'], [0.6, '#c98a35'], [1, '#2e1a06']]) brass.addColorStop(stop, color);
-      ctx.fillStyle = brass;
-      ctx.beginPath();
-      ctx.moveTo(-34, -9);
-      ctx.lineTo(4, -9);
-      ctx.quadraticCurveTo(30, -8, 38, 0);
-      ctx.quadraticCurveTo(30, 8, 4, 9);
-      ctx.lineTo(-34, 9);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = 'rgb(40 22 5 / 70%)';
-      ctx.fillRect(-25, -9, 3, 18);
-      ctx.fillRect(-18, -9, 2, 18);
-      ctx.restore();
+    const { ctx, ballistics, farAtlas } = this;
+    for (const bullet of ballistics.bullets) {
+      if (ballistics.landed(bullet)) continue;
+      const { x, y } = ballistics.position(bullet);
+      const { ux, uy, travelled } = bullet;
+      const scale = ballistics.scaleAt(bullet, travelled);
+      const length = BULLET_LENGTH * scale;
+      const size = FAR_CELL * scale;
+      const spin = travelled / 420;
+      // Upright whichever way it flies, or the light would come from below.
+      const flip = ux < 0 ? -1 : 1;
+      const put = (along, across, level, row, glyph) => {
+        ctx.globalAlpha = level;
+        farAtlas.draw(ctx, row, glyph, x + ux * along - uy * across * flip, y + uy * along + ux * across * flip, size);
+      };
+      forEachWakeGlyph(spin, (behind, across, level, glyph) => put(-(0.5 + behind) * length, across * length, level, BODY, glyph));
+      forEachBulletGlyph(spin, (along, across, light, glyph) => put(along * length, across * length, light, light > 0.62 ? HEAD : BODY, (glyph + travelled / 900) % 1));
     }
   }
 }

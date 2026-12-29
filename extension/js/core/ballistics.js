@@ -36,6 +36,11 @@ export class Ballistics {
     return { x: x + ux * travelled, y: y + uy * travelled };
   }
 
+  // Fired from the depth of the screen towards the viewer.
+  scaleAt({ total }, along) {
+    return 0.45 + 1.15 * Math.min(1, Math.max(0, along / total));
+  }
+
   landed(bullet) {
     return bullet.travelled >= bullet.total;
   }
@@ -58,21 +63,24 @@ export class Ballistics {
 
   // Adds to out the push received by a glyph whose resting place is x, y.
   displace(x, y, out) {
-    for (const { x: x0, y: y0, ux, uy, travelled, healed } of this.bullets) {
+    for (const bullet of this.bullets) {
+      const { x: x0, y: y0, ux, uy, travelled, healed } = bullet;
       if (healed >= HEAL) continue;
       const along = (x - x0) * ux + (y - y0) * uy;
       const behind = travelled - along;
       if (along < 0 || behind < 0) continue;
       const across = (y - y0) * ux - (x - x0) * uy;
       const distance = Math.abs(across);
-      if (distance >= REACH) continue;
+      const scale = this.scaleAt(bullet, along);
+      const reach = REACH * scale;
+      if (distance >= reach) continue;
       const strength = Math.min(1, behind / 40) * (1 - healed / HEAL);
       // Ripples of air right behind the bullet, then a clean cut.
-      const ripple = 0.55 * Math.sin(behind / 17) * Math.exp(-behind / 330);
-      const push = GAP * strength * (1 + ripple) * (1 - distance / REACH) * (across < 0 ? -1 : 1);
+      const ripple = 0.9 * Math.sin(behind / (15 * scale)) * Math.exp(-behind / 420);
+      const push = GAP * scale * strength * (1 + ripple) * (1 - distance / reach) * (across < 0 ? -1 : 1);
       out.x -= uy * push;
       out.y += ux * push;
-      out.boost += 0.6 * strength * (1 - distance / REACH) * Math.exp(-behind / 420);
+      out.boost += 0.6 * strength * (1 - distance / reach) * Math.exp(-behind / 420);
     }
   }
 }

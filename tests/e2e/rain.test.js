@@ -73,19 +73,28 @@ test('holding the mouse slows time down', async ({ page }) => {
 });
 
 test('a bullet crosses the screen during bullet time, and only then', async ({ page }) => {
-  // Brass is the only warm colour on a green page.
-  const brass = () => page.locator('#rain').evaluate((canvas) => {
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    let count = 0;
-    for (let i = 0; i < data.length; i += 4) if (data[i] > 130 && data[i] > data[i + 1] + 20 && data[i + 1] > data[i + 2] + 20) count++;
-    return count;
+  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, clock: false } }));
+  // The bullet is the only solid thing on the page: look for the fullest small window.
+  const solid = () => page.locator('#rain').evaluate((canvas) => {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    let best = 0;
+    for (let y = 0; y + 16 < height; y += 8) {
+      for (let x = 0; x + 48 < width; x += 16) {
+        let lit = 0;
+        for (let dy = 0; dy < 16; dy += 2) for (let dx = 0; dx < 48; dx += 2) if (data[((y + dy) * width + x + dx) * 4 + 1] > 90) lit++;
+        best = Math.max(best, lit / 192);
+      }
+    }
+    return best;
   });
-  expect(await brass()).toBe(0);
+  await page.waitForTimeout(1500);
+  expect(await solid()).toBeLessThan(0.4);
   await page.mouse.move(640, 250);
   await page.mouse.down();
-  await expect.poll(brass, { intervals: [30], timeout: 6000 }).toBeGreaterThan(50);
+  await expect.poll(solid, { intervals: [30], timeout: 8000 }).toBeGreaterThan(0.45);
   await page.mouse.up();
-  await expect.poll(brass, { timeout: 4000 }).toBe(0);
+  await expect.poll(solid, { timeout: 5000 }).toBeLessThan(0.4);
 });
 
 test('quotes from the films can be called up', async ({ page }) => {
