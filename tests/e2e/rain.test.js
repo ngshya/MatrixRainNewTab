@@ -77,18 +77,38 @@ test('holding the mouse slows time down', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-bullet-time');
 });
 
-test('a bullet sends its shockwave through the rain during bullet time, and only then', async ({ page }) => {
-  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, pointer: false, ambient: false, density: 0.2 } }));
-  await page.waitForTimeout(500);
-  const lit = async () => (await canvasPixels(page)).lit;
+test('a bullet leaves a clean straight cut through the slowed rain, which closes afterwards', async ({ page }) => {
+  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, pointer: false, ambient: false, density: 1 } }));
+  await page.waitForTimeout(1500);
+  // The least lit straight strip, edge to edge, among those through the pointer.
+  const emptiest = () => page.locator('#rain').evaluate((canvas) => {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    let best = Infinity;
+    for (let angle = -0.21; angle <= 0.21; angle += 0.005) {
+      let lit = 0;
+      for (let x = 0; x < width; x += 2) {
+        const middle = Math.round(250 + (x - 640) * Math.tan(angle));
+        for (let y = middle - 6; y <= middle + 6; y += 2) if (data[(y * width + x) * 4 + 1] > 40) lit++;
+      }
+      best = Math.min(best, lit);
+    }
+    return best;
+  });
+  expect(await emptiest()).toBeGreaterThan(20);
   await page.mouse.move(640, 250);
   await page.mouse.down();
   await expect(page.locator('html')).toHaveAttribute('data-bullet-time', '');
-  // The rain is nearly still now: only the shockwave can light this much at once.
-  const still = await lit();
-  await expect.poll(lit, { intervals: [30], timeout: 8000 }).toBeGreaterThan(still * 1.25);
+  const before = (await canvasPixels(page)).lit;
+  let brightest = 0;
+  await expect.poll(async () => {
+    brightest = Math.max(brightest, (await canvasPixels(page)).lit);
+    return emptiest();
+  }, { intervals: [30], timeout: 8000 }).toBeLessThan(5);
+  // It only takes away: nothing lights up along the way.
+  expect(brightest).toBeLessThan(before * 1.08);
   await page.mouse.up();
-  await expect.poll(lit, { timeout: 8000 }).toBeLessThan(still * 1.25);
+  await expect.poll(emptiest, { timeout: 8000 }).toBeGreaterThan(20);
 });
 
 test('quotes from the films can be called up', async ({ page }) => {

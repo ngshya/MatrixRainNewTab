@@ -19,7 +19,6 @@ const FAR_CELL = 10;
 const FAR_LEVEL = 0.32;
 const FAR_DENSITY = 0.6; // it has 2.5 times the cells, and is barely noticed
 const INVISIBLE = 0.035;
-const FAINT = 0.1;
 const MAX_STEP = 0.05;
 const CLOCK_CHECK = 0.25;
 const THE_ONE_SECONDS = 15;
@@ -39,7 +38,7 @@ export class Engine {
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.time = new TimeControl();
     this.ballistics = new Ballistics({ rng });
-    this.forces = new Forces(this.ballistics);
+    this.forces = new Forces();
     this.sparks = new Sparks({ rng });
     this.aim = { x: 0, y: 0 };
     this.governor = new Governor();
@@ -240,7 +239,6 @@ export class Engine {
     this.forces.step(dt);
     // Bullets keep their own time: that is the whole point.
     this.ballistics.step(real, dt, this.time.held, this.aim, this);
-    this.#chipOff(real);
     this.sparks.step(dt);
     this.clock.step(dt, this.tunnel ? () => false : (col, row) => this.near.isHeadNear(col, row));
     this.messages.step(dt);
@@ -254,16 +252,6 @@ export class Engine {
         this.#buildAtlases();
         this.onTheOne(false);
       }
-    }
-  }
-
-  // Glyphs hit by a bullet hang in the air until time restarts.
-  #chipOff(real) {
-    for (const bullet of this.ballistics.bullets) {
-      if (this.ballistics.landed(bullet) || this.rng() > real * 26) continue;
-      const { x, y } = this.ballistics.position(bullet);
-      // From the edges of the cut, so the cut itself stays clean.
-      for (const side of [-1, 1]) this.sparks.burst(x - bullet.ux * this.rng() * 40, y + side * (24 + this.rng() * 22), 1, 260);
     }
   }
 
@@ -282,8 +270,8 @@ export class Engine {
     this.#drawClock();
     this.#drawCat();
     this.#drawMessages();
+    this.#drawCuts();
     this.#drawSparks();
-    this.#drawShock();
     ctx.globalAlpha = 1;
   }
 
@@ -418,23 +406,17 @@ export class Engine {
     });
   }
 
-  // The air is made of code too: the shockwave of a bullet makes it visible.
-  #drawShock() {
-    const { ballistics, far, farAtlas } = this;
-    const box = ballistics.glowBox();
-    if (!box) return;
-    // On the finer grid, or the front would look like stairs.
-    const lastRow = Math.min(far.rows - 1, Math.floor(box.bottom / FAR_CELL));
-    const lastCol = Math.min(far.cols - 1, Math.floor(box.right / FAR_CELL));
-    for (let row = Math.max(0, Math.floor(box.top / FAR_CELL)); row <= lastRow; row++) {
-      for (let col = Math.max(0, Math.floor(box.left / FAR_CELL)); col <= lastCol; col++) {
-        const x = (col + 0.5) * FAR_CELL;
-        const y = (row + 0.5) * FAR_CELL;
-        const level = ballistics.glow(x, y);
-        const glyph = far.glyph(col, row);
-        // The weaker it gets, the more glyphs are missing: it dissolves, and costs half.
-        if (level > FAINT && glyph < level * 1.7) this.#glyph(farAtlas, FAR_CELL, x, y, level, level > 0.6 ? HEAD : BODY, (glyph * 7 + level) % 1);
-      }
+  // Drawn over the rain, the clock and the messages, so it slices glyphs in half.
+  #drawCuts() {
+    const { ctx } = this;
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#000';
+    for (const { x1, y1, x2, y2, width } of this.ballistics.cuts()) {
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
     }
   }
 }
