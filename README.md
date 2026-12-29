@@ -4,6 +4,10 @@ A Chrome extension that turns the New Tab page into an interactive digital rain.
 
 ![A bullet cutting through the slowed rain and the clock](docs/screenshot.png)
 
+| 3D mode | A glitch | A line from the films |
+|---|---|---|
+| ![Flying through the rain](docs/3d.png) | ![A cat made of code walks by](docs/dejavu.png) | ![There is no spoon, written in the rain](docs/quote.png) |
+
 ## What it does
 
 - **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down while bullets cut through it at full speed.
