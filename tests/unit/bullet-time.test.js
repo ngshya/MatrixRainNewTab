@@ -84,6 +84,22 @@ test('the shockwave lights a V that opens behind the tip and fades, nothing ahea
   assert.equal(b.glow(x, y), 0);
 });
 
+test('glowBox contains everything the shockwave lights', () => {
+  const b = make();
+  assert.equal(b.glowBox(), null);
+  for (let shot = 0; shot < 12; shot++) {
+    b.clear();
+    b.fire(target, view);
+    for (let i = 0; i < 40 + shot * 2; i++) b.step(FRAME, 0, false, target, view);
+    const box = b.glowBox();
+    for (let x = -400; x < 1700; x += 23) {
+      for (let y = -400; y < 1200; y += 23) {
+        if (b.glow(x, y) > 0) assert.ok(x >= box.left && x <= box.right && y >= box.top && y <= box.bottom);
+      }
+    }
+  }
+});
+
 test('sparks fly, fall, fade and stay bounded', () => {
   const sparks = new Sparks({ rng: createRng(1) });
   sparks.burst(100, 100, 30);

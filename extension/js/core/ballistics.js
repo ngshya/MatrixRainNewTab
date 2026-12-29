@@ -86,6 +86,31 @@ export class Ballistics {
     return Math.min(1, total);
   }
 
+  // The area where glow() can be more than zero, or null.
+  glowBox() {
+    let box = null;
+    for (const bullet of this.bullets) {
+      if (this.landed(bullet)) continue;
+      const { x, y } = this.position(bullet);
+      const { ux, uy } = bullet;
+      const spread = CONE_LENGTH * CONE + (CONE_WIDTH + CONE_LENGTH * 0.05) * this.scaleAt(bullet, bullet.travelled);
+      const tip = CONE_WIDTH * 2;
+      const xs = [x - tip, x + tip];
+      const ys = [y - tip, y + tip];
+      for (const side of [-1, 1]) {
+        xs.push(x - ux * CONE_LENGTH - uy * spread * side);
+        ys.push(y - uy * CONE_LENGTH + ux * spread * side);
+      }
+      box = {
+        left: Math.min(box?.left ?? Infinity, ...xs),
+        right: Math.max(box?.right ?? -Infinity, ...xs),
+        top: Math.min(box?.top ?? Infinity, ...ys),
+        bottom: Math.max(box?.bottom ?? -Infinity, ...ys),
+      };
+    }
+    return box;
+  }
+
   // Adds to out the push received by a glyph whose resting place is x, y.
   displace(x, y, out) {
     for (const bullet of this.bullets) {

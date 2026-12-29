@@ -435,10 +435,13 @@ export class Engine {
   // The air is made of code too: the shockwave of a bullet makes it visible.
   #drawShock() {
     const { ballistics, far, farAtlas } = this;
-    if (!ballistics.bullets.some((bullet) => !ballistics.landed(bullet))) return;
+    const box = ballistics.glowBox();
+    if (!box) return;
     // On the finer grid, or the front would look like stairs.
-    for (let row = 0; row < far.rows; row++) {
-      for (let col = 0; col < far.cols; col++) {
+    const lastRow = Math.min(far.rows - 1, Math.floor(box.bottom / FAR_CELL));
+    const lastCol = Math.min(far.cols - 1, Math.floor(box.right / FAR_CELL));
+    for (let row = Math.max(0, Math.floor(box.top / FAR_CELL)); row <= lastRow; row++) {
+      for (let col = Math.max(0, Math.floor(box.left / FAR_CELL)); col <= lastCol; col++) {
         const x = (col + 0.5) * FAR_CELL;
         const y = (row + 0.5) * FAR_CELL;
         const level = ballistics.glow(x, y);

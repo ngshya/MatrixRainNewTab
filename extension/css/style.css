@@ -28,8 +28,7 @@ body, button, input, select, textarea {
   white-space: nowrap;
 }
 
-#rain { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; transition: opacity 1s, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
-[data-bullet-time] #rain { transform: scale(1.04); }
+#rain { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; transition: opacity 1s; }
 .intro #rain { opacity: 0.12; }
 
 /* The layers above the rain let the mouse through, except for their controls. */
