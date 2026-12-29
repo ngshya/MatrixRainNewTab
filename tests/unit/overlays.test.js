@@ -57,7 +57,7 @@ test('falling rain lights the clock, and settle shows it at once', () => {
 const advance = (item, seconds, dt = 0.05) => { for (let t = 0; t < seconds; t += dt) item.step(dt); };
 
 test('messages form, hold, dissolve and come back', () => {
-  const director = new MessageDirector({ rng: createRng(2), phrases: [{ text: 'Wake up' }], cols: 90, rows: 56 });
+  const director = new MessageDirector({ rng: createRng(2), phrases: ['Wake up'], cols: 90, rows: 56 });
   assert.equal(director.cells().length, 0);
   director.show('Hi you');
   director.step(0.01);
@@ -73,7 +73,7 @@ test('messages form, hold, dissolve and come back', () => {
 });
 
 test('messages that do not fit, or no phrases, never show', () => {
-  const small = new MessageDirector({ rng: createRng(2), phrases: [{ text: 'far too long to fit here' }], cols: 10, rows: 20 });
+  const small = new MessageDirector({ rng: createRng(2), phrases: ['far too long to fit here'], cols: 10, rows: 20 });
   assert.equal(small.show('far too long to fit here'), false);
   advance(small, 120);
   assert.equal(small.cells().length, 0);
@@ -82,21 +82,19 @@ test('messages that do not fit, or no phrases, never show', () => {
   assert.equal(empty.cells().length, 0);
 });
 
-test('long quotes wrap on words, onto two lines at most, and carry who said them', () => {
+test('long quotes wrap on words, onto two lines at most, with nothing else around them', () => {
   const director = new MessageDirector({ rng: createRng(2), phrases: [], cols: 80, rows: 50 });
-  director.show("You think that's air you're breathing now?", 'Morpheus');
+  director.show("You think that's air you're breathing now?");
   advance(director, 3);
   const rows = [...new Set(director.cells().map((c) => c.row))];
   assert.equal(rows.length, 2);
   const line = (row) => director.cells().filter((c) => c.row === row).map((c) => c.char).join('');
   assert.equal(line(rows[0]) + line(rows[1]), "Youthinkthat'sairyou'rebreathingnow?");
-  assert.equal(director.credit().text, 'Morpheus');
-  assert.ok(director.credit().row > rows[1]);
   for (const { col, row } of director.cells()) assert.ok(col >= 0 && col < 80 && row >= 0 && row < 50);
 });
 
 test('quotes do not repeat until all have been shown', () => {
-  const phrases = ['a', 'b', 'c', 'd', 'e'].map((text) => ({ text }));
+  const phrases = ['a', 'b', 'c', 'd', 'e'];
   const director = new MessageDirector({ rng: createRng(2), phrases, cols: 80, rows: 50 });
   const seen = Array.from({ length: 10 }, () => director.next());
   assert.equal(new Set(seen.slice(0, 5)).size, 5);

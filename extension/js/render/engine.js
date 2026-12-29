@@ -70,7 +70,7 @@ export class Engine {
     const { density, messages, quotes, phrases, view, pointer } = this.options;
     this.near.density = density;
     this.far.density = density * FAR_DENSITY;
-    this.messages.setPhrases(messages ? [...(quotes ? QUOTES : []), ...phrases.map((text) => ({ text }))] : []);
+    this.messages.setPhrases(messages ? [...(quotes ? QUOTES : []), ...phrases] : []);
     if (!pointer) this.forces.clear();
     if (view === '3d' && !this.reducedMotion) {
       this.tunnel ??= new Tunnel({ rng: this.rng, density });
@@ -196,8 +196,7 @@ export class Engine {
 
   quote() {
     if (this.reducedMotion) return;
-    const { text, by } = QUOTES[Math.floor(this.rng() * QUOTES.length)];
-    this.messages.show(text, by);
+    this.messages.show(QUOTES[Math.floor(this.rng() * QUOTES.length)]);
   }
 
   smith() {
@@ -294,12 +293,6 @@ export class Engine {
   #hidden() {
     const cells = new Set(this.clock.levels.keys());
     this.cat.forEach((col, row) => cells.add(row * this.near.cols + col));
-    const credit = this.messages.credit();
-    if (credit) {
-      const half = Math.ceil(credit.text.length / 2) + 1;
-      const middle = Math.floor(this.near.cols / 2);
-      for (let col = middle - half; col <= middle + half; col++) cells.add(credit.row * this.near.cols + col);
-    }
     for (const { col, row, pitch } of this.messages.cells()) {
       for (let i = 0; i < pitch; i++) for (let j = 1 - pitch; j < pitch; j++) cells.add((row + j) * this.near.cols + col + i);
     }
@@ -414,13 +407,6 @@ export class Engine {
         ctx.font = fontFor(size * 0.95);
         ctx.fillText(char, at.x, at.y);
       }
-    }
-    const credit = this.messages.credit();
-    if (credit) {
-      ctx.globalAlpha = credit.level;
-      ctx.fillStyle = this.theme.body;
-      ctx.font = fontFor(CELL * 0.9);
-      ctx.fillText(credit.text, this.width / 2, (credit.row + 0.5) * CELL);
     }
     ctx.restore();
   }

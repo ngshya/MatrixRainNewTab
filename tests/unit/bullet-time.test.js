@@ -115,10 +115,9 @@ test('sparks fly, fall, fade and stay bounded', () => {
   assert.ok(sparks.size <= 500);
 });
 
-test('the quotes are short, unique, and credited', () => {
-  assert.ok(QUOTES.length >= 24);
-  assert.equal(new Set(QUOTES.map((q) => q.text.toLowerCase())).size, QUOTES.length);
-  for (const { text, by } of QUOTES) assert.ok(text.length <= 60 && by, text);
-  assert.ok(QUOTES.some((q) => q.text === 'What do you think I am? Human?' && q.by === 'The Architect'));
-  for (const word of ['rabbit', 'wake up', 'spoon', 'human']) assert.ok(QUOTES.some((q) => q.text.toLowerCase().includes(word)), word);
+test('the quotes are many, short, unique, and do not say who speaks', () => {
+  assert.ok(QUOTES.length >= 60, String(QUOTES.length));
+  assert.equal(new Set(QUOTES.map((text) => text.toLowerCase())).size, QUOTES.length);
+  for (const text of QUOTES) assert.ok(typeof text === 'string' && text.length <= 60, JSON.stringify(text));
+  for (const word of ['rabbit', 'wake up', 'spoon', 'human', 'inevitab']) assert.ok(QUOTES.some((text) => text.toLowerCase().includes(word)), word);
 });
