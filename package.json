@@ -1,0 +1,19 @@
+{
+  "name": "wake-up-tab",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Interactive digital rain for the Chrome New Tab page",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "lint": "eslint .",
+    "test": "npm run lint && npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test",
+    "package": "node scripts/package.js"
+  },
+  "devDependencies": {
+    "eslint": "10.16.0",
+    "playwright": "1.63.0"
+  }
+}

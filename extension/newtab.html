@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-theme="green" data-pill="red">
+<head>
+  <meta charset="utf-8">
+  <title>New Tab</title>
+  <meta name="viewport" content="width=device-width">
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <canvas id="rain" aria-hidden="true"></canvas>
+  <time id="time" class="for-screen-readers"></time>
+
+  <main>
+    <form id="search" autocomplete="off">
+      <label for="query" class="for-screen-readers">Search or type a command</label>
+      <span class="prompt" aria-hidden="true">&gt;</span>
+      <span class="field">
+        <input id="query" type="search" spellcheck="false" autocapitalize="off" maxlength="500" placeholder="search, or type help" aria-describedby="hint">
+        <span id="echo" aria-hidden="true"></span>
+      </span>
+      <output id="hint" for="query"></output>
+    </form>
+    <nav id="links" aria-label="Quick links" hidden></nav>
+  </main>
+
+  <div id="corner">
+    <button type="button" id="open-settings" aria-label="Settings" title="Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <p id="intro" hidden></p>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form method="dialog">
+      <header><h2 id="settings-title">Settings</h2><button value="close">Close</button></header>
+      <fieldset>
+        <legend>Rain</legend>
+        <label class="row">Mode <select name="pill"><option value="red">Red pill: everything</option><option value="blue">Blue pill: calm</option></select></label>
+        <label class="row">Colour <select name="theme"></select></label>
+        <label class="row">View <select name="view"><option value="flat">Flat</option><option value="3d">3D</option></select></label>
+        <label class="row">Speed <input type="range" name="speed" min="0.25" max="3" step="0.05"></label>
+        <label class="row">Density <input type="range" name="density" min="0.2" max="1" step="0.05"></label>
+        <label><input type="checkbox" name="ambient"> Heavier at night, lighter by day</label>
+      </fieldset>
+      <fieldset>
+        <legend>Clock</legend>
+        <label><input type="checkbox" name="clock"> Clock</label>
+        <label><input type="checkbox" name="clock24"> 24 hour format</label>
+      </fieldset>
+      <fieldset>
+        <legend>Effects</legend>
+        <label><input type="checkbox" name="pointer"> Rain reacts to the mouse</label>
+        <label><input type="checkbox" name="bulletTime"> Hold the mouse for bullet time</label>
+        <label><input type="checkbox" name="decode"> Text decodes as it appears</label>
+        <label><input type="checkbox" name="easterEggs"> Rare glitches</label>
+        <label><input type="checkbox" name="intro"> Intro when the browser starts</label>
+        <label class="row">Your name <input type="text" name="name" maxlength="20"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Hidden messages</legend>
+        <label><input type="checkbox" name="messages"> Messages in the rain</label>
+        <label>Phrases <small>One per line, up to 20</small><textarea name="phrases" rows="4"></textarea></label>
+      </fieldset>
+      <fieldset>
+        <legend>Links</legend>
+        <label>Quick links <small>One per line, up to 8: Name | address</small><textarea name="links" rows="4" placeholder="GitHub | github.com" spellcheck="false"></textarea></label>
+      </fieldset>
+      <footer><button type="button" id="reset">Reset</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="help" aria-labelledby="help-title">
+    <form method="dialog">
+      <header><h2 id="help-title">Commands</h2><button value="close">Close</button></header>
+      <dl></dl>
+      <p>Anything else is a search with your default engine.</p>
+    </form>
+  </dialog>
+</body>
+</html>

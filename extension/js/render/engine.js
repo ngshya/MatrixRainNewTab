@@ -1,0 +1,372 @@
+import { ClockOverlay, clockMask, formatTime } from '../core/clock.js';
+import { DejaVu } from '../core/dejavu.js';
+import { effective } from '../core/effective.js';
+import { Forces } from '../core/forces.js';
+import { Governor } from '../core/governor.js';
+import { Infection } from '../core/infection.js';
+import { MessageDirector } from '../core/messages.js';
+import { RainField } from '../core/rain.js';
+import { THE_ONE, THEMES } from '../core/themes.js';
+import { TimeControl } from '../core/time-control.js';
+import { Tunnel } from '../core/tunnel.js';
+import { Atlas, fontFor } from './atlas.js';
+
+const CELL = 16;
+const FAR_CELL = 10;
+const FAR_LEVEL = 0.32;
+const MAX_STEP = 0.05;
+const CLOCK_CHECK = 0.25;
+const THE_ONE_SECONDS = 15;
+
+const BODY = 0;
+const HEAD = 1;
+
+// Owns the canvas and the only animation loop of the page.
+export class Engine {
+  #frame = 0;
+  #last = 0;
+  #sinceClock = Infinity;
+  #oneLeft = 0;
+
+  constructor({ canvas, rng, settings, reducedMotion, onTime, onTheOne }) {
+    Object.assign(this, { canvas, rng, settings, reducedMotion, onTime, onTheOne });
+    this.ctx = canvas.getContext('2d', { alpha: false });
+    this.time = new TimeControl();
+    this.forces = new Forces();
+    this.governor = new Governor();
+    this.clock = new ClockOverlay({ rng });
+    this.options = this.#effective();
+    const grid = { cols: 0, rows: 0 };
+    this.near = new RainField({ ...grid, rng, density: this.options.density });
+    this.far = new RainField({ ...grid, rng, density: this.options.density });
+    this.messages = new MessageDirector({ ...grid, rng, phrases: [] });
+    this.cat = new DejaVu(grid);
+    this.infection = new Infection({ cols: 0, rng });
+    this.configure(settings);
+  }
+
+  #effective() {
+    const now = new Date();
+    return effective(this.settings, now.getHours() + now.getMinutes() / 60);
+  }
+
+  configure(settings) {
+    this.settings = settings;
+    this.#applyOptions();
+    this.resize();
+  }
+
+  #applyOptions() {
+    this.options = this.#effective();
+    const { density, messages, phrases, view, pointer } = this.options;
+    this.near.density = this.far.density = density;
+    this.messages.phrases = messages ? phrases : [];
+    if (!pointer) this.forces.clear();
+    if (view === '3d' && !this.reducedMotion) {
+      this.tunnel ??= new Tunnel({ rng: this.rng, density });
+      this.tunnel.setDensity(density * (this.governor.level === 2 ? 1 : 0.6));
+    } else this.tunnel = null;
+  }
+
+  resize() {
+    const { canvas, governor } = this;
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this.scale = Math.min(devicePixelRatio || 1, 2) * (governor.level === 0 ? 0.6 : 1);
+    canvas.width = Math.round(this.width * this.scale);
+    canvas.height = Math.round(this.height * this.scale);
+    const cols = Math.ceil(this.width / CELL);
+    const rows = Math.ceil(this.height / CELL);
+    if (cols !== this.near.cols || rows !== this.near.rows) {
+      this.near.resize(cols, rows);
+      this.far.resize(Math.ceil(this.width / FAR_CELL), Math.ceil(this.height / FAR_CELL));
+      this.messages.resize(cols, rows);
+      this.cat.resize(cols, rows);
+      this.infection.resize(cols);
+    }
+    this.#buildAtlases();
+    this.#updateClock();
+    if (this.reducedMotion) this.#still();
+  }
+
+  #buildAtlases() {
+    const theme = this.#oneLeft > 0 ? THE_ONE : THEMES[this.settings.theme];
+    const key = `${theme.body} ${this.scale}`;
+    if (key === this.atlasKey) return;
+    this.atlasKey = key;
+    this.theme = theme;
+    this.atlas = new Atlas(CELL, theme, this.scale);
+    this.farAtlas = new Atlas(FAR_CELL, theme, this.scale);
+    // Close glyphs in the 3D view are much larger than a cell.
+    this.bigAtlas = new Atlas(CELL * 2.5, theme, this.scale);
+  }
+
+  #updateClock() {
+    this.#sinceClock = 0;
+    const now = new Date();
+    const text = formatTime(now.getHours(), now.getMinutes(), this.settings.clock24);
+    const key = [this.settings.clock && text, this.near.cols, this.near.rows].join();
+    if (key === this.clockKey) return false;
+    this.clockKey = key;
+    this.clock.setMask(clockMask(this.settings.clock ? text : '', this.near.cols, this.near.rows), this.near.cols);
+    this.onTime(text);
+    return true;
+  }
+
+  setReducedMotion(value) {
+    this.reducedMotion = value;
+    this.forces.clear();
+    this.time.release();
+    this.#oneLeft = 0;
+    this.onTheOne(false);
+    this.stop();
+    this.#applyOptions();
+    this.#buildAtlases();
+    this.start();
+  }
+
+  start() {
+    this.stop();
+    if (this.reducedMotion) {
+      this.#updateClock();
+      this.#still();
+      this.timer = setInterval(() => this.#updateClock() && this.#still(), 1000);
+      return;
+    }
+    this.#last = performance.now();
+    this.#frame = requestAnimationFrame(this.#tick);
+  }
+
+  stop() {
+    cancelAnimationFrame(this.#frame);
+    clearInterval(this.timer);
+  }
+
+  #still() {
+    this.clock.settle();
+    this.#draw();
+  }
+
+  pointer(x, y) {
+    if (this.reducedMotion) return;
+    if (this.options.pointer) this.forces.pointer = { x, y };
+    this.tunnel?.steer((x / this.width) * 2 - 1, (y / this.height) * 2 - 1);
+  }
+
+  pointerGone() {
+    this.forces.pointer = null;
+    this.tunnel?.steer(0, 0);
+  }
+
+  wave(x, y) {
+    if (this.options.pointer && !this.reducedMotion) this.forces.addWave(x, y);
+  }
+
+  hold() {
+    if (!this.options.bulletTime || this.reducedMotion) return false;
+    this.time.hold();
+    return true;
+  }
+
+  release() {
+    this.time.release();
+  }
+
+  say(text) {
+    if (!this.reducedMotion) this.messages.show(text);
+  }
+
+  smith() {
+    if (!this.reducedMotion) this.infection.start();
+  }
+
+  dejaVu() {
+    if (!this.reducedMotion) this.cat.start();
+  }
+
+  theOne() {
+    if (this.reducedMotion) return;
+    this.#oneLeft = THE_ONE_SECONDS;
+    this.#buildAtlases();
+    this.forces.addWave(this.width / 2, this.height / 2);
+    this.onTheOne(true);
+  }
+
+  #tick = (now) => {
+    this.#frame = requestAnimationFrame(this.#tick);
+    const elapsed = Math.max(0, now - this.#last);
+    this.#last = now;
+    const { level } = this.governor;
+    this.governor.sample(elapsed);
+    if (this.governor.level !== level) {
+      this.#applyOptions();
+      this.resize();
+    }
+    this.#step(Math.min(MAX_STEP, elapsed / 1000));
+    this.#draw();
+  };
+
+  #step(real) {
+    const dt = real * this.time.step(real);
+    const falling = dt * this.options.speed;
+    if (this.tunnel) this.tunnel.step(falling);
+    else {
+      this.near.step(falling);
+      if (this.governor.level === 2) this.far.step(falling * 0.8);
+    }
+    this.forces.step(dt);
+    this.clock.step(dt, this.tunnel ? () => -1 : (col) => this.near.headRow(col));
+    this.messages.step(dt);
+    this.cat.step(dt);
+    this.infection.step(dt);
+    this.#sinceClock += real;
+    if (this.#sinceClock > CLOCK_CHECK && this.#updateClock()) this.#applyOptions();
+    if (this.#oneLeft > 0) {
+      this.#oneLeft -= real;
+      if (this.#oneLeft <= 0) {
+        this.#buildAtlases();
+        this.onTheOne(false);
+      }
+    }
+  }
+
+  #draw() {
+    const { ctx } = this;
+    ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, this.width, this.height);
+    this.#hideUnder = this.#hidden();
+    if (this.tunnel) this.#drawTunnel();
+    else {
+      if (this.governor.level === 2) this.#drawFar();
+      this.#drawNear();
+    }
+    this.#drawClock();
+    this.#drawCat();
+    this.#drawMessages();
+    ctx.globalAlpha = 1;
+  }
+
+  #hideUnder = new Set();
+
+  // Cells where something else is drawn on top of the rain.
+  #hidden() {
+    const cells = new Set(this.clock.levels.keys());
+    this.cat.forEach((col, row) => cells.add(row * this.near.cols + col));
+    for (const { col, row, pitch } of this.messages.cells()) {
+      for (let i = 0; i < pitch; i++) for (let j = 1 - pitch; j < pitch; j++) cells.add((row + j) * this.near.cols + col + i);
+    }
+    return cells;
+  }
+
+  // Keeps the rain quiet around the clock, so the time reads at a glance.
+  #dim(x, y) {
+    const { box } = this.clock;
+    if (!box) return 1;
+    const col = x / CELL;
+    const row = y / CELL;
+    return col > box.left - 2 && col < box.right + 3 && row > box.top - 2 && row < box.bottom + 3 ? 0.35 : 1;
+  }
+
+  #glyph(atlas, size, x, y, level, row, glyph) {
+    const { ctx } = this;
+    const at = this.forces.apply(x, y);
+    ctx.globalAlpha = Math.min(1, (level + at.boost * Math.min(1, level * 2)) * this.options.brightness);
+    atlas.draw(ctx, row, at.scramble ? (glyph + this.rng()) % 1 : glyph, at.x, at.y, size);
+  }
+
+  #drawFar() {
+    const { far } = this;
+    far.forEach((col, row, level) => {
+      const x = (col + 0.5) * FAR_CELL;
+      const y = (row + 0.5) * FAR_CELL;
+      if (this.#hideUnder.has(Math.floor(y / CELL) * this.near.cols + Math.floor(x / CELL))) return;
+      this.#glyph(this.farAtlas, FAR_CELL, x, y, level * FAR_LEVEL * this.#dim(x, y), BODY, far.glyph(col, row));
+    });
+  }
+
+  #drawNear() {
+    const { near, infection } = this;
+    near.forEach((col, row, level, head) => {
+      if (this.#hideUnder.has(row * near.cols + col)) return;
+      const x = (col + 0.5) * CELL;
+      const y = (row + 0.5) * CELL;
+      const shown = level * this.#dim(x, y);
+      if (infection.has(col)) this.#smith(this.atlas, row, x, y, CELL, shown);
+      else this.#glyph(this.atlas, CELL, x, y, shown, head ? HEAD : BODY, near.glyph(col, row));
+    });
+  }
+
+  #smith(atlas, row, x, y, size, level) {
+    const at = this.forces.apply(x, y);
+    this.ctx.globalAlpha = level;
+    atlas.drawSmith(this.ctx, row, at.x, at.y, size);
+  }
+
+  #drawTunnel() {
+    const { infection, tunnel } = this;
+    const infected = infection.size / Math.max(1, infection.cols);
+    tunnel.forEach(this, (x, y, size, level, head, glyph, index) => {
+      if (this.#hideUnder.has(Math.floor(y / CELL) * this.near.cols + Math.floor(x / CELL))) return;
+      const atlas = size > CELL * 1.5 ? this.bigAtlas : this.atlas;
+      const shown = level * this.#dim(x, y);
+      if (infected && (index * 0.618) % 1 < infected) this.#smith(atlas, Math.floor(y / size), x, y, size, shown);
+      else this.#glyph(atlas, size, x, y, shown, head ? HEAD : BODY, glyph);
+    });
+  }
+
+  // A faint glow behind a glyph, so shapes read from afar.
+  #backlight(col, row, alpha) {
+    const { ctx } = this;
+    const at = this.forces.apply((col + 0.5) * CELL, (row + 0.5) * CELL);
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.fillStyle = this.theme.body;
+    ctx.fillRect(at.x - CELL / 2, at.y - CELL / 2, CELL, CELL);
+  }
+
+  #drawClock() {
+    const { cols } = this.near;
+    for (const [cell, level] of this.clock.levels) {
+      const col = cell % cols;
+      const row = Math.floor(cell / cols);
+      this.#backlight(col, row, level * 0.2);
+      const lit = !this.tunnel && Math.abs(this.near.headRow(col) - row) <= 1;
+      this.#glyph(this.atlas, CELL, (col + 0.5) * CELL, (row + 0.5) * CELL, level, lit ? HEAD : BODY, this.near.glyph(col, row));
+    }
+  }
+
+  #drawCat() {
+    this.cat.forEach((col, row, kind) => {
+      if (kind === 'body') return;
+      this.#backlight(col, row, kind === 'eye' ? 0.9 : 0.25);
+      this.#glyph(this.atlas, CELL, (col + 0.5) * CELL, (row + 0.5) * CELL, 1, kind === 'eye' ? HEAD : BODY, this.near.glyph(col, row));
+    });
+  }
+
+  #drawMessages() {
+    const { ctx } = this;
+    const cells = this.messages.cells();
+    if (!cells.length) return;
+    ctx.save();
+    ctx.fillStyle = this.theme.head;
+    ctx.shadowColor = this.theme.body;
+    ctx.shadowBlur = 12 * this.scale;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const { col, row, pitch, char } of cells) {
+      const size = CELL * pitch;
+      const x = col * CELL + size / 2;
+      const y = (row + 0.5) * CELL;
+      if (char === null) {
+        ctx.globalAlpha = 0.8;
+        this.atlas.draw(ctx, HEAD, this.rng(), x, y, size * 0.9);
+      } else {
+        ctx.globalAlpha = 1;
+        ctx.font = fontFor(size * 0.95);
+        ctx.fillText(char, x, y);
+      }
+    }
+    ctx.restore();
+  }
+}
