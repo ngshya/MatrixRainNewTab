@@ -77,5 +77,6 @@ test('the quotes are short, unique, and credited', () => {
   assert.ok(QUOTES.length >= 24);
   assert.equal(new Set(QUOTES.map((q) => q.text.toLowerCase())).size, QUOTES.length);
   for (const { text, by } of QUOTES) assert.ok(text.length <= 60 && by, text);
+  assert.ok(QUOTES.some((q) => q.text === 'What do you think I am? Human?' && q.by === 'The Architect'));
   for (const word of ['rabbit', 'wake up', 'spoon', 'human']) assert.ok(QUOTES.some((q) => q.text.toLowerCase().includes(word)), word);
 });

@@ -28,4 +28,5 @@ export const QUOTES = [
   ['Everything begins with choice.', 'Morpheus'],
   ['Hope. It is the quintessential human delusion.', 'The Architect'],
   ['Everything that has a beginning has an end.', 'The Oracle'],
+  ['What do you think I am? Human?', 'The Architect'],
 ].map(([text, by]) => ({ text, by }));

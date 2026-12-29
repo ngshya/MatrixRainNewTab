@@ -5,7 +5,7 @@
 - The name is Matrix Rain New Tab again, with credit to the film
 - Bullet time has bullets: they cross at full speed and cut through the slowed rain
 - Wilder rain: crawling and sprinting streams, sudden stalls, uneven lengths and brightness
-- 28 quotes from the trilogy, with who says them; your own phrases are added to them
+- 29 quotes from the trilogy, with who says them; your own phrases are added to them
 - Clicks knock glyphs out of the rain, and each minute of the clock crumbles into the next
 - Smaller clock
 
