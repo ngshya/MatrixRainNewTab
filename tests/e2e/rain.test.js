@@ -23,9 +23,14 @@ test('resizing keeps a single animation loop and fills the window', async ({ pag
   expect(await page.locator('#rain').evaluate((c) => [c.clientWidth, c.clientHeight])).toEqual([1200, 700]);
 });
 
-test('the work per frame stays within budget, in both views', async ({ page }) => {
-  for (const view of ['3d off', '3d on']) {
-    await run(page, view);
+test('the work per frame stays within budget, in both views and in bullet time', async ({ page }) => {
+  for (const view of ['3d off', '3d on', 'bullet time']) {
+    if (view === 'bullet time') {
+      await run(page, '3d off');
+      await page.mouse.move(640, 250);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+    } else await run(page, view);
     await page.evaluate(() => { window.frames_.cost.length = 0; });
     await page.waitForTimeout(1000);
     const cost = await page.evaluate(() => window.frames_.cost.sort((a, b) => a - b));
@@ -70,6 +75,26 @@ test('holding the mouse slows time down', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('data-bullet-time', '');
   await page.mouse.up();
   await expect(page.locator('html')).not.toHaveAttribute('data-bullet-time');
+});
+
+test('a bullet sends its shockwave through the rain during bullet time, and only then', async ({ page }) => {
+  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, pointer: false, ambient: false, density: 0.2 } }));
+  await page.waitForTimeout(500);
+  const lit = async () => (await canvasPixels(page)).lit;
+  await page.mouse.move(640, 250);
+  await page.mouse.down();
+  await expect(page.locator('html')).toHaveAttribute('data-bullet-time', '');
+  // The rain is nearly still now: only the shockwave can light this much at once.
+  const still = await lit();
+  await expect.poll(lit, { intervals: [30], timeout: 8000 }).toBeGreaterThan(still * 1.25);
+  await page.mouse.up();
+  await expect.poll(lit, { timeout: 8000 }).toBeLessThan(still * 1.25);
+});
+
+test('quotes from the films can be called up', async ({ page }) => {
+  await run(page, 'quote');
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('searchbox')).toHaveValue('');
 });
 
 test.describe('with reduced motion', () => {

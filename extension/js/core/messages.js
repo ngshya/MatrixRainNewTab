@@ -1,38 +1,80 @@
 const FORM = 2;
-const HOLD = 4;
+const HOLD = 4.5;
 const DISSOLVE = 1.6;
-const ROWS = [0.1, 0.87];
+const ROWS = [0.09, 0.84];
+const MAX_LINES = 2;
+
+const lengthOf = (text) => [...text].length;
+
+function wrap(text, width) {
+  const lines = [''];
+  for (const word of text.split(/\s+/)) {
+    const line = lines.at(-1);
+    if (!line) lines[lines.length - 1] = word;
+    else if (lengthOf(line) + 1 + lengthOf(word) <= width) lines[lines.length - 1] = `${line} ${word}`;
+    else lines.push(word);
+  }
+  return lines.length <= MAX_LINES && lines.every((line) => lengthOf(line) <= width) ? lines : null;
+}
 
 // Now and then a few columns stop and spell something.
 export class MessageDirector {
+  #bag = [];
+
   constructor({ rng, phrases, cols, rows }) {
     Object.assign(this, { rng, phrases, cols, rows });
     this.current = null;
-    this.wait = 5 + rng() * 10;
+    this.wait = 3 + rng() * 5;
+  }
+
+  // Phrases are { text, by? }.
+  setPhrases(phrases) {
+    if (JSON.stringify(phrases) === JSON.stringify(this.phrases)) return;
+    this.phrases = phrases;
+    this.#bag = [];
   }
 
   resize(cols, rows) {
     if (cols === this.cols && rows === this.rows) return;
     Object.assign(this, { cols, rows, current: null });
+    this.#bag = [];
   }
 
   #layout(text) {
-    const chars = [...text];
-    const pitch = [2, 1].find((p) => chars.length * p <= this.cols - 2);
-    return pitch && this.rows > 12 ? { chars, pitch } : null;
+    if (this.rows < 13) return null;
+    for (const pitch of [2, 1]) {
+      const lines = wrap(text, Math.floor((this.cols - 2) / pitch));
+      if (lines) return { lines, pitch };
+    }
+    return null;
   }
 
-  show(text) {
+  // Shuffled, and nothing comes back until everything has been shown.
+  next() {
+    if (!this.#bag.length) {
+      this.#bag = this.phrases.filter(({ text }) => this.#layout(text));
+      for (let i = this.#bag.length - 1; i > 0; i--) {
+        const j = Math.floor(this.rng() * (i + 1));
+        [this.#bag[i], this.#bag[j]] = [this.#bag[j], this.#bag[i]];
+      }
+    }
+    return this.#bag.pop() ?? null;
+  }
+
+  show(text, by = '') {
     const layout = this.#layout(text);
     if (!layout) return false;
-    const { chars, pitch } = layout;
-    const row = Math.floor(this.rows * ROWS[Math.floor(this.rng() * ROWS.length)]);
-    const left = Math.floor((this.cols - chars.length * pitch) / 2);
+    const { lines, pitch } = layout;
+    const top = Math.floor(this.rows * ROWS[Math.floor(this.rng() * ROWS.length)]);
     this.current = {
       age: 0,
-      letters: chars
-        .map((char, i) => ({ char, row, pitch, col: left + i * pitch, locks: this.rng() * FORM, fades: FORM + HOLD + this.rng() * DISSOLVE }))
-        .filter(({ char }) => char.trim()),
+      by,
+      creditRow: top + (lines.length - 1) * 3 + 2,
+      letters: lines.flatMap((line, i) => {
+        const chars = [...line];
+        const left = Math.floor((this.cols - chars.length * pitch) / 2);
+        return chars.map((char, j) => ({ char, pitch, row: top + i * 3, col: left + j * pitch, locks: this.rng() * FORM, fades: FORM + HOLD + this.rng() * DISSOLVE }));
+      }).filter(({ char }) => char.trim()),
     };
     return true;
   }
@@ -42,15 +84,19 @@ export class MessageDirector {
       this.current.age += dt;
       if (this.current.age > FORM + HOLD + DISSOLVE) {
         this.current = null;
-        this.wait = 20 + this.rng() * 30;
+        this.wait = 10 + this.rng() * 15;
       }
       return;
     }
     this.wait -= dt;
     if (this.wait > 0) return;
-    this.wait = 20;
-    const fitting = this.phrases.filter((phrase) => this.#layout(phrase));
-    if (fitting.length) this.show(fitting[Math.floor(this.rng() * fitting.length)]);
+    this.wait = 10;
+    this.showNext();
+  }
+
+  showNext() {
+    const phrase = this.next();
+    if (phrase) this.show(phrase.text, phrase.by);
   }
 
   // char is null while the letter is still scrambling.
@@ -58,6 +104,14 @@ export class MessageDirector {
     if (!this.current) return [];
     const { age, letters } = this.current;
     return letters.filter((l) => age < l.fades).map(({ char, col, row, pitch, locks }) => ({ col, row, pitch, char: age >= locks ? char : null }));
+  }
+
+  // Who said it, once the letters are in place.
+  credit() {
+    if (!this.current?.by || this.current.age < FORM) return null;
+    const { age, by, creditRow } = this.current;
+    const level = Math.min(1, age - FORM, (FORM + HOLD + DISSOLVE - age) / DISSOLVE);
+    return { text: by, row: creditRow, level };
   }
 
   covers(col, row) {

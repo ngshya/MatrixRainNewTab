@@ -1,6 +1,6 @@
 # Working rules
 
-Wake Up Tab is a Chrome extension (Manifest V3) that replaces the New Tab page with an interactive digital rain. Plain JavaScript modules, no build step, no runtime dependencies.
+Matrix Rain New Tab is a Chrome extension (Manifest V3) that replaces the New Tab page with an interactive digital rain. Plain JavaScript modules, no build step, no runtime dependencies.
 
 ## Commands
 
@@ -10,7 +10,7 @@ npx playwright install chromium
 npm test             # lint + unit + end-to-end
 npm run test:unit
 npm run test:e2e
-npm run package      # dist/wake-up-tab-<version>.zip
+npm run package      # dist/matrix-rain-new-tab-<version>.zip
 ```
 
 To try it by hand: `chrome://extensions`, Developer mode, Load unpacked, pick `extension/`.

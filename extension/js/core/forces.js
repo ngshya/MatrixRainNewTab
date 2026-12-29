@@ -9,6 +9,11 @@ const MAX_WAVES = 4;
 export class Forces {
   pointer = null;
   waves = [];
+
+  constructor(ballistics = null) {
+    this.ballistics = ballistics;
+  }
+
   // Reused for every glyph of every frame, to keep the garbage collector quiet.
   #out = { x: 0, y: 0, boost: 0, scramble: false };
 
@@ -59,6 +64,7 @@ export class Forces {
       out.boost += strength * 0.8;
       out.scramble = true;
     }
+    this.ballistics?.displace(x, y, out);
     return out;
   }
 }

@@ -27,12 +27,28 @@ test('cells stay inside the grid with a level between 0 and 1', () => {
   assert.ok(lit(field) > 100, 'streams come back after leaving the screen');
 });
 
-test('each stream has one head, brighter than its trail', () => {
+test('heads are brighter than the cell right behind them', () => {
   const field = make();
-  const heads = new Map();
-  field.forEach((col, row, level, head) => { if (head) { heads.set(col, (heads.get(col) ?? 0) + 1); assert.equal(level, 1); } });
-  assert.ok(heads.size > 0);
-  for (const count of heads.values()) assert.equal(count, 1);
+  const levels = new Map(), heads = [];
+  field.forEach((col, row, level, head) => { levels.set(`${col},${row}`, level); if (head) heads.push([col, row, level]); });
+  assert.ok(heads.length > 10);
+  const behind = heads.filter(([col, row, level]) => level > (levels.get(`${col},${row - 1}`) ?? 0));
+  assert.ok(behind.length / heads.length > 0.9);
+});
+
+test('streams fall at very different, uneven speeds, some columns busier than others', () => {
+  const field = make();
+  const speeds = field.streams.map((s) => s.speed);
+  assert.ok(Math.max(...speeds) / Math.min(...speeds) > 6);
+  const perColumn = new Set(Array.from({ length: 60 }, (_, col) => field.streams.filter((s) => s.col === col).length));
+  assert.ok(perColumn.size > 1 && !perColumn.has(0));
+  // Same stream, equal intervals, different distances.
+  const long = new RainField({ cols: 60, rows: 4000, density: 1, rng: createRng(1) });
+  const stream = long.streams.find((s) => s.y > 0 && s.y < 1000);
+  const steps = [];
+  for (let i = 0; i < 60; i++) { const y = stream.y; long.step(0.1); steps.push(stream.y - y); }
+  assert.ok(steps.every((d) => d >= 0), 'never upwards');
+  assert.ok(Math.max(...steps) > Math.min(...steps) * 1.3);
 });
 
 test('no motion when time does not advance', () => {
@@ -50,9 +66,10 @@ test('density changes how much it rains', () => {
 
 test('resizing keeps the streams that still fit', () => {
   const field = make();
-  const before = field.headRow(10);
+  const column = () => { const out = []; field.forEach((col, row, level) => col === 10 && out.push([row, level])); return out; };
+  const before = column();
   field.resize(80, 40);
-  assert.equal(field.headRow(10), before);
+  assert.deepEqual(column(), before);
   field.resize(5, 5);
   field.forEach((col, row) => assert.ok(col < 5 && row < 5));
   field.resize(0, 0);
