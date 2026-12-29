@@ -77,18 +77,37 @@ test('holding the mouse slows time down', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-bullet-time');
 });
 
-test('a bullet sends its shockwave through the rain during bullet time, and only then', async ({ page }) => {
-  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, pointer: false, ambient: false, density: 0.2 } }));
-  await page.waitForTimeout(500);
-  const lit = async () => (await canvasPixels(page)).lit;
-  await page.mouse.move(640, 250);
+test('a bullet cuts the picture in two, and the halves slide opposite ways', async ({ page }) => {
+  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, pointer: false, ambient: false, density: 1 } }));
+  await page.waitForTimeout(1500);
+  await page.mouse.move(640, 400);
   await page.mouse.down();
   await expect(page.locator('html')).toHaveAttribute('data-bullet-time', '');
-  // The rain is nearly still now: only the shockwave can light this much at once.
-  const still = await lit();
-  await expect.poll(lit, { intervals: [30], timeout: 8000 }).toBeGreaterThan(still * 1.25);
+  // Rain at the top and at the bottom, compared with how it was before the shot.
+  const slide = () => page.locator('#rain').evaluate((canvas) => {
+    const { width, height } = canvas;
+    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+    const green = (x, y) => data[(y * width + x) * 4 + 1];
+    const strips = [20, height - 100].map((top) => ({ top, green: Uint8Array.from({ length: width * 80 }, (_, i) => green(i % width, top + Math.floor(i / width))) }));
+    window.still ??= strips;
+    return window.still.map(({ top, green: old }) => {
+      let best = { error: Infinity };
+      for (let dx = -64; dx <= 64; dx += 2) {
+        for (let dy = -30; dy <= 30; dy += 2) {
+          let error = 0;
+          for (let y = 31; y < 49; y += 2) for (let x = 70; x < width - 70; x += 5) error += Math.abs(old[y * width + x] - green(x + dx, top + y + dy));
+          if (error < best.error) best = { error, dx };
+        }
+      }
+      return best.dx;
+    });
+  });
+  expect(await slide()).toEqual([0, 0]);
+  await expect.poll(async () => {
+    const [top, bottom] = await slide();
+    return top * bottom < 0 ? Math.min(Math.abs(top), Math.abs(bottom)) : 0;
+  }, { intervals: [100], timeout: 8000 }).toBeGreaterThan(5);
   await page.mouse.up();
-  await expect.poll(lit, { timeout: 8000 }).toBeLessThan(still * 1.25);
 });
 
 test('quotes from the films can be called up', async ({ page }) => {

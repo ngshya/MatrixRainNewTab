@@ -1,3 +1,4 @@
+const FORCE = 420;
 const MAX = 500;
 const GRAVITY = 620;
 
@@ -18,12 +19,12 @@ export class Sparks {
     this.#items.push({ x, y, vx, vy, life, age: 0, glyph: this.rng() });
   }
 
-  burst(x, y, count, force = 420) {
+  burst(x, y, count) {
     const { rng } = this;
     for (let i = 0; i < count; i++) {
       const angle = rng() * 6.283;
-      const speed = force * (0.25 + 0.75 * rng());
-      this.#add(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed - force * 0.35, 0.7 + rng() * 0.9);
+      const speed = FORCE * (0.25 + 0.75 * rng());
+      this.#add(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed - FORCE * 0.35, 0.7 + rng() * 0.9);
     }
   }
 

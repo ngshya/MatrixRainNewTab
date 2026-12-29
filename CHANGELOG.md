@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0
+
+- Bullet time breaks the picture: a dart of glowing code crosses the dark, then the halves of the screen, clock included, slide apart along the cut. More shots, more shards; everything joins again when time restarts
+- 70 quotes from the trilogy, up from 29, and no character names under them
+
 ## 2.1.0
 
 - The name is Matrix Rain New Tab again, with credit to the film

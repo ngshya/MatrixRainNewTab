@@ -27,7 +27,6 @@ export class MessageDirector {
     this.wait = 3 + rng() * 5;
   }
 
-  // Phrases are { text, by? }.
   setPhrases(phrases) {
     if (JSON.stringify(phrases) === JSON.stringify(this.phrases)) return;
     this.phrases = phrases;
@@ -52,7 +51,7 @@ export class MessageDirector {
   // Shuffled, and nothing comes back until everything has been shown.
   next() {
     if (!this.#bag.length) {
-      this.#bag = this.phrases.filter(({ text }) => this.#layout(text));
+      this.#bag = this.phrases.filter((text) => this.#layout(text));
       for (let i = this.#bag.length - 1; i > 0; i--) {
         const j = Math.floor(this.rng() * (i + 1));
         [this.#bag[i], this.#bag[j]] = [this.#bag[j], this.#bag[i]];
@@ -61,15 +60,13 @@ export class MessageDirector {
     return this.#bag.pop() ?? null;
   }
 
-  show(text, by = '') {
+  show(text) {
     const layout = this.#layout(text);
     if (!layout) return false;
     const { lines, pitch } = layout;
     const top = Math.floor(this.rows * ROWS[Math.floor(this.rng() * ROWS.length)]);
     this.current = {
       age: 0,
-      by,
-      creditRow: top + (lines.length - 1) * 3 + 2,
       letters: lines.flatMap((line, i) => {
         const chars = [...line];
         const left = Math.floor((this.cols - chars.length * pitch) / 2);
@@ -96,7 +93,7 @@ export class MessageDirector {
 
   showNext() {
     const phrase = this.next();
-    if (phrase) this.show(phrase.text, phrase.by);
+    if (phrase) this.show(phrase);
   }
 
   // char is null while the letter is still scrambling.
@@ -104,14 +101,6 @@ export class MessageDirector {
     if (!this.current) return [];
     const { age, letters } = this.current;
     return letters.filter((l) => age < l.fades).map(({ char, col, row, pitch, locks }) => ({ col, row, pitch, char: age >= locks ? char : null }));
-  }
-
-  // Who said it, once the letters are in place.
-  credit() {
-    if (!this.current?.by || this.current.age < FORM) return null;
-    const { age, by, creditRow } = this.current;
-    const level = Math.min(1, age - FORM, (FORM + HOLD + DISSOLVE - age) / DISSOLVE);
-    return { text: by, row: creditRow, level };
   }
 
   covers(col, row) {

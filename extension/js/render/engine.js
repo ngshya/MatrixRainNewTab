@@ -1,4 +1,4 @@
-import { Ballistics } from '../core/ballistics.js';
+import { Ballistics, GLOW, TAIL } from '../core/ballistics.js';
 import { ClockOverlay, clockMask, formatTime } from '../core/clock.js';
 import { DejaVu } from '../core/dejavu.js';
 import { effective } from '../core/effective.js';
@@ -18,8 +18,10 @@ const CELL = 16;
 const FAR_CELL = 10;
 const FAR_LEVEL = 0.32;
 const FAR_DENSITY = 0.6; // it has 2.5 times the cells, and is barely noticed
+const HUSH = 0.35; // how dark the world gets in bullet time
+const SEAM = 0.09; // how much the halves part, compared to how much they slide
+const STILL = 0.3;
 const INVISIBLE = 0.035;
-const FAINT = 0.1;
 const MAX_STEP = 0.05;
 const CLOCK_CHECK = 0.25;
 const THE_ONE_SECONDS = 15;
@@ -38,8 +40,9 @@ export class Engine {
     Object.assign(this, { canvas, rng, settings, reducedMotion, onTime, onTheOne });
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.time = new TimeControl();
+    this.whole = document.createElement('canvas');
     this.ballistics = new Ballistics({ rng });
-    this.forces = new Forces(this.ballistics);
+    this.forces = new Forces();
     this.sparks = new Sparks({ rng });
     this.aim = { x: 0, y: 0 };
     this.governor = new Governor();
@@ -70,7 +73,7 @@ export class Engine {
     const { density, messages, quotes, phrases, view, pointer } = this.options;
     this.near.density = density;
     this.far.density = density * FAR_DENSITY;
-    this.messages.setPhrases(messages ? [...(quotes ? QUOTES : []), ...phrases.map((text) => ({ text }))] : []);
+    this.messages.setPhrases(messages ? [...(quotes ? QUOTES : []), ...phrases] : []);
     if (!pointer) this.forces.clear();
     if (view === '3d' && !this.reducedMotion) {
       this.tunnel ??= new Tunnel({ rng: this.rng, density });
@@ -196,8 +199,7 @@ export class Engine {
 
   quote() {
     if (this.reducedMotion) return;
-    const { text, by } = QUOTES[Math.floor(this.rng() * QUOTES.length)];
-    this.messages.show(text, by);
+    this.messages.show(QUOTES[Math.floor(this.rng() * QUOTES.length)]);
   }
 
   smith() {
@@ -241,7 +243,6 @@ export class Engine {
     this.forces.step(dt);
     // Bullets keep their own time: that is the whole point.
     this.ballistics.step(real, dt, this.time.held, this.aim, this);
-    this.#chipOff(real);
     this.sparks.step(dt);
     this.clock.step(dt, this.tunnel ? () => false : (col, row) => this.near.isHeadNear(col, row));
     this.messages.step(dt);
@@ -258,19 +259,38 @@ export class Engine {
     }
   }
 
-  // Glyphs hit by a bullet hang in the air until time restarts.
-  #chipOff(real) {
-    for (const bullet of this.ballistics.bullets) {
-      if (this.ballistics.landed(bullet) || this.rng() > real * 26) continue;
-      const { x, y } = this.ballistics.position(bullet);
-      // From the edges of the cut, so the cut itself stays clean.
-      for (const side of [-1, 1]) this.sparks.burst(x - bullet.ux * this.rng() * 40, y + side * (24 + this.rng() * 22), 1, 260);
+  #draw() {
+    const { ctx, whole, canvas, ballistics } = this;
+    ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    const broken = ballistics.bullets.some((bullet) => Math.abs(ballistics.slip(bullet)) > STILL);
+    // The rain hardly moves in bullet time: its picture lasts a few frames,
+    // while shards and light are drawn on every one.
+    const fresh = broken && this.time.scale < 0.1 && this.#wholeAge < 2 && whole.width === canvas.width && whole.height === canvas.height;
+    this.#wholeAge = fresh ? this.#wholeAge + 1 : 0;
+    if (!fresh) this.#drawScene();
+    if (broken) {
+      if (!fresh) this.#copyScene();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, this.width, this.height);
+      this.#drawShards(ballistics.bullets.length);
+    } else {
+      this.#wholeAge = Infinity;
+      for (const bullet of ballistics.bullets) this.#drawLight(bullet);
     }
+    ctx.globalAlpha = 1;
   }
 
-  #draw() {
+  #wholeAge = Infinity;
+
+  #copyScene() {
+    const { canvas, whole } = this;
+    if (whole.width !== canvas.width || whole.height !== canvas.height) Object.assign(whole, { width: canvas.width, height: canvas.height });
+    whole.getContext('2d', { alpha: false }).drawImage(canvas, 0, 0);
+  }
+
+  #drawScene() {
     const { ctx } = this;
-    ctx.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, this.width, this.height);
@@ -284,8 +304,7 @@ export class Engine {
     this.#drawCat();
     this.#drawMessages();
     this.#drawSparks();
-    this.#drawShock();
-    ctx.globalAlpha = 1;
+    this.#dimWorld();
   }
 
   #hideUnder = new Set();
@@ -294,12 +313,6 @@ export class Engine {
   #hidden() {
     const cells = new Set(this.clock.levels.keys());
     this.cat.forEach((col, row) => cells.add(row * this.near.cols + col));
-    const credit = this.messages.credit();
-    if (credit) {
-      const half = Math.ceil(credit.text.length / 2) + 1;
-      const middle = Math.floor(this.near.cols / 2);
-      for (let col = middle - half; col <= middle + half; col++) cells.add(credit.row * this.near.cols + col);
-    }
     for (const { col, row, pitch } of this.messages.cells()) {
       for (let i = 0; i < pitch; i++) for (let j = 1 - pitch; j < pitch; j++) cells.add((row + j) * this.near.cols + col + i);
     }
@@ -415,13 +428,6 @@ export class Engine {
         ctx.fillText(char, at.x, at.y);
       }
     }
-    const credit = this.messages.credit();
-    if (credit) {
-      ctx.globalAlpha = credit.level;
-      ctx.fillStyle = this.theme.body;
-      ctx.font = fontFor(CELL * 0.9);
-      ctx.fillText(credit.text, this.width / 2, (credit.row + 0.5) * CELL);
-    }
     ctx.restore();
   }
 
@@ -432,23 +438,106 @@ export class Engine {
     });
   }
 
-  // The air is made of code too: the shockwave of a bullet makes it visible.
-  #drawShock() {
-    const { ballistics, far, farAtlas } = this;
-    const box = ballistics.glowBox();
-    if (!box) return;
-    // On the finer grid, or the front would look like stairs.
-    const lastRow = Math.min(far.rows - 1, Math.floor(box.bottom / FAR_CELL));
-    const lastCol = Math.min(far.cols - 1, Math.floor(box.right / FAR_CELL));
-    for (let row = Math.max(0, Math.floor(box.top / FAR_CELL)); row <= lastRow; row++) {
-      for (let col = Math.max(0, Math.floor(box.left / FAR_CELL)); col <= lastCol; col++) {
-        const x = (col + 0.5) * FAR_CELL;
-        const y = (row + 0.5) * FAR_CELL;
-        const level = ballistics.glow(x, y);
-        const glyph = far.glyph(col, row);
-        // The weaker it gets, the more glyphs are missing: it dissolves, and costs half.
-        if (level > FAINT && glyph < level * 1.7) this.#glyph(farAtlas, FAR_CELL, x, y, level, level > 0.6 ? HEAD : BODY, (glyph * 7 + level) % 1);
+  // So that the light of the bullets stands out.
+  #dimWorld() {
+    const hush = HUSH * Math.min(1, Math.max(0, 1 - this.time.scale));
+    if (hush < 0.01) return;
+    this.ctx.globalAlpha = hush;
+    this.ctx.fillStyle = '#000';
+    this.ctx.fillRect(0, 0, this.width, this.height);
+  }
+
+  // The picture after that many cuts, clock and messages included. Each cut slides two halves of the picture
+  // left by the ones before, so it breaks their light as well. One copy of the
+  // canvas is enough for all of them: copies are the slow part.
+  #drawShards(cuts) {
+    const { ctx, ballistics, whole, width, height } = this;
+    if (!cuts) {
+      ctx.globalAlpha = 1;
+      ctx.drawImage(whole, 0, 0, width, height);
+      return;
+    }
+    const bullet = ballistics.bullets[cuts - 1];
+    const { x, y, ux, uy } = bullet;
+    const slip = ballistics.slip(bullet);
+    if (Math.abs(slip) <= STILL) this.#drawShards(cuts - 1);
+    else {
+      const far = 2 * (width + height);
+      for (const side of [-1, 1]) {
+        const apart = side * Math.abs(slip) * SEAM;
+        ctx.save();
+        ctx.translate(ux * slip * side - uy * apart, uy * slip * side + ux * apart);
+        ctx.beginPath();
+        ctx.moveTo(x - ux * far, y - uy * far);
+        ctx.lineTo(x + ux * far, y + uy * far);
+        ctx.lineTo(x + ux * far - uy * far * side, y + uy * far + ux * far * side);
+        ctx.lineTo(x - ux * far - uy * far * side, y - uy * far + ux * far * side);
+        ctx.clip();
+        this.#drawShards(cuts - 1);
+        ctx.restore();
       }
     }
+    this.#drawLight(bullet);
+  }
+
+  // The light shows the code that was already there, in the dark between columns.
+  #drawLight(bullet) {
+    const { ctx, ballistics, far, farAtlas } = this;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const { ux, uy, rest, travelled } = bullet;
+    const { x, y } = ballistics.position(bullet);
+    const leak = ballistics.leak(bullet);
+    if (leak > 0.01) {
+      this.#beam(x, y, ux, uy, travelled, 26, leak * 0.4, this.theme.body);
+      this.#beam(x, y, ux, uy, travelled, 1 + leak * 2, leak, this.theme.head);
+    }
+    const fade = Math.max(0, 1 - rest * 2.5);
+    if (!fade) {
+      ctx.restore();
+      return;
+    }
+    for (let behind = 0; behind < TAIL; behind += FAR_CELL) {
+      const col = Math.floor((x - ux * behind) / FAR_CELL);
+      const middle = Math.floor((y - uy * behind) / FAR_CELL);
+      const spread = Math.ceil(GLOW / FAR_CELL);
+      for (let row = middle - spread; row <= middle + spread; row++) {
+        if (col < 0 || row < 0 || col >= far.cols || row >= far.rows) continue;
+        const dx = (col + 0.5) * FAR_CELL - x;
+        const dy = (row + 0.5) * FAR_CELL - y;
+        const level = ballistics.heat(bullet, -(dx * ux + dy * uy), dy * ux - dx * uy);
+        if (level < INVISIBLE) continue;
+        ctx.globalAlpha = level;
+        farAtlas.draw(ctx, level > 0.3 ? HEAD : BODY, far.glyph(col, row), x + dx, y + dy, FAR_CELL);
+      }
+    }
+    const tail = Math.min(travelled, TAIL * 1.6);
+    this.#beam(x, y, ux, uy, tail, 34, fade * 0.45, this.theme.body, true);
+    this.#beam(x, y, ux, uy, tail, 2, fade, this.theme.head, true);
+    ctx.restore();
+  }
+
+  // A soft strip of light ending at x, y. The colour fades towards its sides,
+  // and with tail also towards its start.
+  #beam(x, y, ux, uy, length, half, level, colour, tail = false) {
+    const { ctx } = this;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(uy, ux));
+    const steps = tail ? 40 : 1;
+    const across = ctx.createLinearGradient(0, -half, 0, half);
+    across.addColorStop(0, `${colour}00`);
+    across.addColorStop(0.5, colour);
+    across.addColorStop(1, `${colour}00`);
+    ctx.fillStyle = across;
+    for (let i = 0; i < steps; i++) {
+      ctx.globalAlpha = level * ((steps - i) / steps) ** 2;
+      const reach = tail ? half * this.ballistics.taper((i + 0.5) * length / steps) : half;
+      ctx.save();
+      ctx.scale(1, reach / half);
+      ctx.fillRect(-(i + 1) * length / steps, -half, length / steps, half * 2);
+      ctx.restore();
+    }
+    ctx.restore();
   }
 }
