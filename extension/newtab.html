@@ -26,8 +26,22 @@
   </main>
 
   <div id="corner">
-    <button type="button" class="pill red" data-pill-choice="red" aria-label="Red pill" title="Red pill: everything"></button>
-    <button type="button" class="pill blue" data-pill-choice="blue" aria-label="Blue pill" title="Blue pill: calm"></button>
+    <button type="button" class="pill red" data-pill-choice="red" aria-label="Red pill" title="Red pill: everything">
+      <svg viewBox="0 0 72 28" width="72" height="28" aria-hidden="true">
+        <path class="core" d="M10 4H34L28 24H10L4 18V10Z"/>
+        <path class="scan" d="M4 8H34M4 12H34M4 16H34M4 20H34"/>
+        <path class="shell" d="M9 1.5H63L70.5 9V19L63 26.5H9L1.5 19V9Z"/>
+        <text x="50" y="19.5" text-anchor="middle">赤</text>
+      </svg>
+    </button>
+    <button type="button" class="pill blue" data-pill-choice="blue" aria-label="Blue pill" title="Blue pill: calm">
+      <svg viewBox="0 0 72 28" width="72" height="28" aria-hidden="true">
+        <path class="core" d="M10 4H34L28 24H10L4 18V10Z"/>
+        <path class="scan" d="M4 8H34M4 12H34M4 16H34M4 20H34"/>
+        <path class="shell" d="M9 1.5H63L70.5 9V19L63 26.5H9L1.5 19V9Z"/>
+        <text x="50" y="19.5" text-anchor="middle">青</text>
+      </svg>
+    </button>
     <button type="button" id="open-settings" aria-label="Settings" title="Settings">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 4.5v5M8 14.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
