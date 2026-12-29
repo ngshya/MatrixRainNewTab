@@ -1,4 +1,56 @@
-# Matrix Rain New Tab
+# Wake Up Tab
 
-This is a Chrome extension. It overwrites the New Tab page with the Matrix Rain Animation. 
-The original code of the animation can be found [here](https://codepen.io/yaclive/pen/EayLYO). 
+A Chrome extension that turns the New Tab page into an interactive digital rain. No tracking, no external requests, no dependencies.
+
+![The rain, with its clock, the search field and a hidden message](docs/screenshot.png)
+
+## What it does
+
+- **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down.
+- **The clock is made of rain.** Digits light up as the code falls through them.
+- **Messages hide in it.** Write your own in the settings.
+- **Red pill or blue pill.** Everything on, or just a slow rain and the time.
+- **3D mode.** Fly through the rain, steering with the mouse.
+- **Search and commands.** Click the page and type: plain text goes to your default search engine.
+- **Quick links, six colours,** and a rain that gets heavier at night. A few things are not listed here.
+
+## Commands
+
+| Type | To |
+|---|---|
+| `gh cats`, `gh owner/repo`, `yt`, `wiki`, `maps` | Search a site, or open a repository |
+| `theme amber` | Change colour: green, amber, ice, violet, crimson, mono |
+| `pill blue`, `3d on`, `clock off` | Switch modes |
+| `speed 1.5`, `density 0.5` | Tune the rain |
+| `say Hello` | Write in the rain |
+| `settings`, `help` | Open the panels |
+| `?help` | Search for something that looks like a command |
+
+## Install
+
+1. Download the zip from the [latest release](https://github.com/ngshya/MatrixRainNewTab/releases/latest) and extract it.
+2. Open `chrome://extensions` and turn on Developer mode.
+3. Choose **Load unpacked** and pick the extracted folder.
+
+Chrome gives the keyboard to the address bar when a tab opens, so click the page once before typing in it.
+
+## Permissions
+
+- `search`: send what you type to your default search engine.
+- `storage`: remember your settings, synced by Chrome if you use sync.
+
+## Development
+
+Needs Node 22 or newer.
+
+```bash
+npm install
+npx playwright install chromium
+npm test
+```
+
+Rules, layout and release process are in [AGENTS.md](AGENTS.md).
+
+## Credits
+
+The first version was based on [this pen](https://codepen.io/yaclive/pen/EayLYO) by yaclive. Version 2 is a rewrite.
