@@ -18,5 +18,7 @@ export default [
   { files: ['extension/js/{render,ui}/**/*.js', 'extension/js/main.js'], languageOptions: { globals: browser }, rules },
   { files: ['extension/js/platform.js'], languageOptions: { globals: { ...browser, chrome: 'readonly' } }, rules },
   { files: ['tests/e2e/**/*.js'], languageOptions: { globals: { ...node, ...browser, chrome: 'readonly' } }, rules },
-  { files: ['tests/unit/**/*.js', 'scripts/**/*.js', '*.config.js'], languageOptions: { globals: node }, rules },
+  { files: ['store/art/*.js'], languageOptions: { globals: { ...browser, Image: 'readonly' } }, rules },
+  { files: ['scripts/store-images.js'], languageOptions: { globals: { ...node, ...browser, chrome: 'readonly' } }, rules },
+  { files: ['tests/unit/**/*.js', 'scripts/**/*.js', '*.config.js'], ignores: ['scripts/store-images.js'], languageOptions: { globals: node }, rules },
 ];

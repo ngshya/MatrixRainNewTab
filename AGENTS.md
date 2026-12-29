@@ -25,7 +25,8 @@ To try it by hand: `chrome://extensions`, Developer mode, Load unpacked, pick `e
 | `extension/js/ui/` | Search, settings, links, intro |
 | `extension/js/platform.js` | The only file that touches `chrome.*` |
 | `tests/unit/`, `tests/e2e/` | Node test runner, Playwright with the real extension loaded |
-| `scripts/` | Packaging and release helpers |
+| `scripts/` | Packaging, release and picture helpers |
+| `store/` | Chrome Web Store texts and pictures. `npm run store-images` draws icons and pictures again |
 
 ## Branches and releases
 

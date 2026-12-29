@@ -1,0 +1,36 @@
+Open a tab. The code is already falling.
+
+This is not a video or a wallpaper: the rain is alive, and it answers you.
+
+STOP TIME
+Hold the mouse button and the world slows to a crawl. Shots of light cross the dark, and the whole screen is cut to pieces that slide apart, clock included. Let go, and everything joins again.
+
+A CLOCK MADE OF CODE
+The digits light up as the glyphs fall through them, and crumble into the next minute.
+
+FLY THROUGH IT
+Turn on 3D mode and steer with the mouse.
+
+A TERMINAL, NOT JUST A SEARCH BOX
+Type anything to search with your default engine, or give an order:
+• gh, yt, wiki, maps: go straight to GitHub, YouTube, Wikipedia or Maps
+• theme amber: six colours to choose from
+• say Hello: write in the rain
+• help: see all the others
+
+MAKE IT YOURS
+• Up to 8 quick links and 20 phrases of your own, hidden in the rain
+• Lines from the film trilogy that surface now and then
+• Every effect has its own switch
+• Red pill for everything, blue pill for a slow, quiet rain and the time
+• A few things that are not listed here
+
+LIGHT AND PRIVATE
+• No ads, no tracking, no account, no data collected
+• Only two permissions: search and storage
+• It stops when the tab is hidden, and shows a still picture if your system asks for reduced motion
+• Free and open source: https://github.com/ngshya/MatrixRainNewTab
+
+Tip: the browser gives the keyboard to the address bar when a tab opens, so click the page once before typing in it.
+
+Unofficial, non-commercial fan project inspired by The Matrix. Not affiliated with or endorsed by Warner Bros.
