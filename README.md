@@ -1,12 +1,15 @@
 # Matrix Rain New Tab
 
+![Matrix Rain New Tab: stop time, cut the code, type anything](store/images/banner-1400x560.png)
+
 A Chrome extension that turns the New Tab page into an interactive digital rain. No tracking, no external requests, no dependencies.
 
-![A bullet lighting up the code as it cuts through the slowed rain and the clock](docs/screenshot.png)
+![Hold the mouse and time stops: a shot of light crosses the rain and the clock](store/images/1-bullet-time.png)
 
-| 3D mode | A glitch | A line from the films |
-|---|---|---|
-| ![Flying through the rain](docs/3d.png) | ![A cat made of code walks by](docs/dejavu.png) | ![There is no spoon, written in the rain](docs/quote.png) |
+| | |
+|---|---|
+| ![The screen cut to pieces that slide apart](store/images/2-shards.png) | ![Flying through the rain in 3D](store/images/3-flight.png) |
+| ![Commands, quick links and a message in the rain](store/images/4-terminal.png) | ![The six colours](store/images/5-colours.png) |
 
 ## What it does
 
@@ -43,6 +46,8 @@ Chrome gives the keyboard to the address bar when a tab opens, so click the page
 - `search`: send what you type to your default search engine.
 - `storage`: remember your settings, synced by Chrome if you use sync.
 
+[Privacy policy](PRIVACY.md): the developer receives nothing.
+
 ## Development
 
 Needs Node 22 or newer.
@@ -60,3 +65,7 @@ Rules, layout and release process are in [AGENTS.md](AGENTS.md).
 The first version was based on [this pen](https://codepen.io/yaclive/pen/EayLYO) by yaclive. Version 2 is a rewrite.
 
 Inspired by *The Matrix*, written and directed by the Wachowskis. The title, the characters and the quoted lines belong to their owners. This is an unofficial, free, non-commercial fan project, not affiliated with or endorsed by Warner Bros.
+
+## Licence
+
+The code is [MIT](LICENSE). The licence does not cover the names and the quoted lines of the films.

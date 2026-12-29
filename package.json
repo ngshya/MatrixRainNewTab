@@ -1,8 +1,9 @@
 {
   "name": "matrix-rain-new-tab",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "private": true,
   "description": "Interactive digital rain for the Chrome New Tab page",
+  "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
@@ -10,7 +11,8 @@
     "test": "npm run lint && npm run test:unit && npm run test:e2e",
     "test:unit": "node --test \"tests/unit/*.test.js\"",
     "test:e2e": "playwright test",
-    "package": "node scripts/package.js"
+    "package": "node scripts/package.js",
+    "store-images": "node scripts/store-images.js"
   },
   "devDependencies": {
     "eslint": "10.16.0",

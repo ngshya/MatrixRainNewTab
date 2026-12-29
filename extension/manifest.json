@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Matrix Rain New Tab",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "An interactive digital rain for your New Tab: a clock made of falling code, bullet time, a terminal, and a red pill.",
+  "homepage_url": "https://github.com/ngshya/MatrixRainNewTab",
   "minimum_chrome_version": "120",
   "chrome_url_overrides": { "newtab": "newtab.html" },
   "permissions": ["search", "storage"],

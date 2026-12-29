@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.1
+
+- New icon: a glyph of light, cut in two
+- MIT licence and a privacy policy
+- Pictures and texts for the Chrome Web Store
+
 ## 2.2.0
 
 - Bullet time breaks the picture: a dart of glowing code crosses the dark, then the halves of the screen, clock included, slide apart along the cut. More shots, more shards; everything joins again when time restarts
