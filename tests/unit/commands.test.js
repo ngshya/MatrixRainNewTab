@@ -48,6 +48,7 @@ test('effects and panels', () => {
   assert.deepEqual([parse('say Hello You').type, parse('say Hello You').text], ['say', 'Hello You']);
   assert.equal(parse('smith').type, 'smith');
   assert.equal(parse('dejavu').type, 'dejavu');
+  assert.equal(parse('quote').type, 'quote');
   assert.equal(parse('help').type, 'help');
   assert.equal(parse('settings').type, 'settings');
 });

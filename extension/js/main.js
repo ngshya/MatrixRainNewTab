@@ -74,6 +74,7 @@ const actions = {
   open: ({ url }) => platform.open(url),
   set: ({ patch }) => update(patch),
   say: ({ text }) => engine.say(text),
+  quote: () => engine.quote(),
   smith: () => engine.smith(),
   dejavu: () => engine.dejaVu(),
   settings: () => panel.open(),

@@ -1,3 +1,4 @@
+import { Ballistics } from '../core/ballistics.js';
 import { ClockOverlay, clockMask, formatTime } from '../core/clock.js';
 import { DejaVu } from '../core/dejavu.js';
 import { effective } from '../core/effective.js';
@@ -5,7 +6,9 @@ import { Forces } from '../core/forces.js';
 import { Governor } from '../core/governor.js';
 import { Infection } from '../core/infection.js';
 import { MessageDirector } from '../core/messages.js';
+import { QUOTES } from '../core/quotes.js';
 import { RainField } from '../core/rain.js';
+import { Sparks } from '../core/sparks.js';
 import { THE_ONE, THEMES } from '../core/themes.js';
 import { TimeControl } from '../core/time-control.js';
 import { Tunnel } from '../core/tunnel.js';
@@ -32,7 +35,10 @@ export class Engine {
     Object.assign(this, { canvas, rng, settings, reducedMotion, onTime, onTheOne });
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.time = new TimeControl();
-    this.forces = new Forces();
+    this.ballistics = new Ballistics({ rng });
+    this.forces = new Forces(this.ballistics);
+    this.sparks = new Sparks({ rng });
+    this.aim = { x: 0, y: 0 };
     this.governor = new Governor();
     this.clock = new ClockOverlay({ rng });
     this.options = this.#effective();
@@ -58,9 +64,9 @@ export class Engine {
 
   #applyOptions() {
     this.options = this.#effective();
-    const { density, messages, phrases, view, pointer } = this.options;
+    const { density, messages, quotes, phrases, view, pointer } = this.options;
     this.near.density = this.far.density = density;
-    this.messages.phrases = messages ? phrases : [];
+    this.messages.setPhrases(messages ? [...(quotes ? QUOTES : []), ...phrases.map((text) => ({ text }))] : []);
     if (!pointer) this.forces.clear();
     if (view === '3d' && !this.reducedMotion) {
       this.tunnel ??= new Tunnel({ rng: this.rng, density });
@@ -108,7 +114,10 @@ export class Engine {
     const key = [this.settings.clock && text, this.near.cols, this.near.rows].join();
     if (key === this.clockKey) return false;
     this.clockKey = key;
-    this.clock.setMask(clockMask(this.settings.clock ? text : '', this.near.cols, this.near.rows), this.near.cols);
+    const { cols, rows } = this.near;
+    const leaving = this.clock.setMask(clockMask(this.settings.clock ? text : '', cols, rows), cols);
+    // The old minute crumbles.
+    if (!this.reducedMotion) for (const cell of leaving) this.sparks.drop(((cell % cols) + 0.5) * CELL, (Math.floor(cell / cols) + 0.5) * CELL);
     this.onTime(text);
     return true;
   }
@@ -116,6 +125,8 @@ export class Engine {
   setReducedMotion(value) {
     this.reducedMotion = value;
     this.forces.clear();
+    this.ballistics.clear();
+    this.sparks.clear();
     this.time.release();
     this.#oneLeft = 0;
     this.onTheOne(false);
@@ -148,6 +159,7 @@ export class Engine {
   }
 
   pointer(x, y) {
+    this.aim = { x, y };
     if (this.reducedMotion) return;
     if (this.options.pointer) this.forces.pointer = { x, y };
     this.tunnel?.steer((x / this.width) * 2 - 1, (y / this.height) * 2 - 1);
@@ -159,7 +171,9 @@ export class Engine {
   }
 
   wave(x, y) {
-    if (this.options.pointer && !this.reducedMotion) this.forces.addWave(x, y);
+    if (!this.options.pointer || this.reducedMotion) return;
+    this.forces.addWave(x, y);
+    this.sparks.burst(x, y, 40);
   }
 
   hold() {
@@ -174,6 +188,12 @@ export class Engine {
 
   say(text) {
     if (!this.reducedMotion) this.messages.show(text);
+  }
+
+  quote() {
+    if (this.reducedMotion) return;
+    const { text, by } = QUOTES[Math.floor(this.rng() * QUOTES.length)];
+    this.messages.show(text, by);
   }
 
   smith() {
@@ -215,7 +235,11 @@ export class Engine {
       if (this.governor.level === 2) this.far.step(falling * 0.8);
     }
     this.forces.step(dt);
-    this.clock.step(dt, this.tunnel ? () => -1 : (col) => this.near.headRow(col));
+    // Bullets keep their own time: that is the whole point.
+    this.ballistics.step(real, dt, this.time.held, this.aim, this);
+    this.#chipOff(real);
+    this.sparks.step(dt);
+    this.clock.step(dt, this.tunnel ? () => false : (col, row) => this.near.isHeadNear(col, row));
     this.messages.step(dt);
     this.cat.step(dt);
     this.infection.step(dt);
@@ -227,6 +251,16 @@ export class Engine {
         this.#buildAtlases();
         this.onTheOne(false);
       }
+    }
+  }
+
+  // Glyphs hit by a bullet hang in the air until time restarts.
+  #chipOff(real) {
+    for (const bullet of this.ballistics.bullets) {
+      if (this.ballistics.landed(bullet) || this.rng() > real * 26) continue;
+      const { x, y } = this.ballistics.position(bullet);
+      // From the edges of the cut, so the cut itself stays clean.
+      for (const side of [-1, 1]) this.sparks.burst(x - bullet.ux * this.rng() * 40, y + side * (24 + this.rng() * 22), 1, 260);
     }
   }
 
@@ -245,6 +279,8 @@ export class Engine {
     this.#drawClock();
     this.#drawCat();
     this.#drawMessages();
+    this.#drawSparks();
+    this.#drawBullets();
     ctx.globalAlpha = 1;
   }
 
@@ -254,6 +290,12 @@ export class Engine {
   #hidden() {
     const cells = new Set(this.clock.levels.keys());
     this.cat.forEach((col, row) => cells.add(row * this.near.cols + col));
+    const credit = this.messages.credit();
+    if (credit) {
+      const half = Math.ceil(credit.text.length / 2) + 1;
+      const middle = Math.floor(this.near.cols / 2);
+      for (let col = middle - half; col <= middle + half; col++) cells.add(credit.row * this.near.cols + col);
+    }
     for (const { col, row, pitch } of this.messages.cells()) {
       for (let i = 0; i < pitch; i++) for (let j = 1 - pitch; j < pitch; j++) cells.add((row + j) * this.near.cols + col + i);
     }
@@ -331,7 +373,7 @@ export class Engine {
       const col = cell % cols;
       const row = Math.floor(cell / cols);
       this.#backlight(col, row, level * 0.2);
-      const lit = !this.tunnel && Math.abs(this.near.headRow(col) - row) <= 1;
+      const lit = !this.tunnel && this.near.isHeadNear(col, row);
       this.#glyph(this.atlas, CELL, (col + 0.5) * CELL, (row + 0.5) * CELL, level, lit ? HEAD : BODY, this.near.glyph(col, row));
     }
   }
@@ -358,15 +400,66 @@ export class Engine {
       const size = CELL * pitch;
       const x = col * CELL + size / 2;
       const y = (row + 0.5) * CELL;
+      const at = this.forces.apply(x, y);
       if (char === null) {
         ctx.globalAlpha = 0.8;
-        this.atlas.draw(ctx, HEAD, this.rng(), x, y, size * 0.9);
+        this.atlas.draw(ctx, HEAD, this.rng(), at.x, at.y, size * 0.9);
       } else {
         ctx.globalAlpha = 1;
         ctx.font = fontFor(size * 0.95);
-        ctx.fillText(char, x, y);
+        ctx.fillText(char, at.x, at.y);
       }
     }
+    const credit = this.messages.credit();
+    if (credit) {
+      ctx.globalAlpha = credit.level;
+      ctx.fillStyle = this.theme.body;
+      ctx.font = fontFor(CELL * 0.9);
+      ctx.fillText(credit.text, this.width / 2, (credit.row + 0.5) * CELL);
+    }
     ctx.restore();
+  }
+
+  #drawSparks() {
+    this.sparks.forEach((x, y, level, glyph) => {
+      this.ctx.globalAlpha = level;
+      this.atlas.draw(this.ctx, level > 0.55 ? HEAD : BODY, glyph, x, y, CELL);
+    });
+  }
+
+  #drawBullets() {
+    const { ctx } = this;
+    for (const bullet of this.ballistics.bullets) {
+      if (this.ballistics.landed(bullet)) continue;
+      const { x, y } = this.ballistics.position(bullet);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.atan2(bullet.uy, bullet.ux));
+      // Rings of compressed air, wider as they age.
+      ctx.strokeStyle = this.theme.head;
+      for (let i = 0; i < 12; i++) {
+        ctx.globalAlpha = 0.6 * (1 - i / 12);
+        ctx.lineWidth = 2 - i * 0.12;
+        ctx.beginPath();
+        ctx.ellipse(-44 - i * 34, 0, 4 + i * 1.3, 11 + i * 3.6, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      const brass = ctx.createLinearGradient(0, -10, 0, 10);
+      for (const [stop, color] of [[0, '#4a2c0c'], [0.25, '#e2a850'], [0.4, '#fff0c0'], [0.6, '#c98a35'], [1, '#2e1a06']]) brass.addColorStop(stop, color);
+      ctx.fillStyle = brass;
+      ctx.beginPath();
+      ctx.moveTo(-34, -9);
+      ctx.lineTo(4, -9);
+      ctx.quadraticCurveTo(30, -8, 38, 0);
+      ctx.quadraticCurveTo(30, 8, 4, 9);
+      ctx.lineTo(-34, 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = 'rgb(40 22 5 / 70%)';
+      ctx.fillRect(-25, -9, 3, 18);
+      ctx.fillRect(-18, -9, 2, 18);
+      ctx.restore();
+    }
   }
 }

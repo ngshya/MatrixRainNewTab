@@ -13,6 +13,11 @@ test('Manifest V3 with only the approved permissions', () => {
   assert.ok(manifest.description.length <= 132);
 });
 
+test('it is called Matrix Rain New Tab and credits the film', () => {
+  assert.equal(manifest.name, 'Matrix Rain New Tab');
+  for (const file of ['README.md', 'extension/newtab.html']) assert.match(read(file), /not affiliated with/i, file);
+});
+
 test('the version is the same everywhere', () => {
   assert.equal(manifest.version, JSON.parse(read('package.json')).version);
 });

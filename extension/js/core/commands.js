@@ -21,6 +21,7 @@ export const COMMANDS = [
   { usage: `speed <${LIMITS.speed.join(' to ')}>`, example: 'speed 1.5', about: 'Rain speed' },
   { usage: `density <${LIMITS.density.join(' to ')}>`, example: 'density 0.5', about: 'Rain density' },
   { usage: 'say <message>', example: 'say Hello', about: 'Write in the rain' },
+  { usage: 'quote', example: 'quote', about: 'A line from the films' },
   { usage: 'dejavu', example: 'dejavu', about: 'Something changed' },
   { usage: 'smith', example: 'smith', about: 'More of him' },
   { usage: 'settings', example: 'settings', about: 'Open the settings' },
@@ -50,6 +51,7 @@ const WITH_ARGUMENT = {
 const ALONE = {
   help: 'Show the commands',
   settings: 'Open the settings',
+  quote: 'A line from the films',
   smith: 'Release the agent',
   dejavu: 'A glitch',
 };

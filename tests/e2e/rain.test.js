@@ -72,6 +72,28 @@ test('holding the mouse slows time down', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-bullet-time');
 });
 
+test('a bullet crosses the screen during bullet time, and only then', async ({ page }) => {
+  // Brass is the only warm colour on a green page.
+  const brass = () => page.locator('#rain').evaluate((canvas) => {
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (data[i] > 130 && data[i] > data[i + 1] + 20 && data[i + 1] > data[i + 2] + 20) count++;
+    return count;
+  });
+  expect(await brass()).toBe(0);
+  await page.mouse.move(640, 250);
+  await page.mouse.down();
+  await expect.poll(brass, { intervals: [30], timeout: 6000 }).toBeGreaterThan(50);
+  await page.mouse.up();
+  await expect.poll(brass, { timeout: 4000 }).toBe(0);
+});
+
+test('quotes from the films can be called up', async ({ page }) => {
+  await run(page, 'quote');
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+});
+
 test.describe('with reduced motion', () => {
   test.use({ browserOptions: { reducedMotion: 'reduce' } });
 

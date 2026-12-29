@@ -12,7 +12,7 @@ const FONT = {
   ':': ['0', '0', '1', '0', '1', '0', '0'],
 };
 const HEIGHT = 7;
-const CENTRE = 0.36;
+const CENTRE = 0.4;
 
 export function formatTime(hours, minutes, h24) {
   const mm = String(minutes).padStart(2, '0');
@@ -23,7 +23,8 @@ export function formatTime(hours, minutes, h24) {
 export function clockMask(text, cols, rows) {
   const letters = [...text].map((char) => FONT[char]);
   const width = letters.reduce((sum, letter) => sum + letter[0].length + 1, -1);
-  const scale = Math.max(1, Math.min(4, Math.floor((cols * 0.75) / width), Math.floor((rows * 0.35) / HEIGHT)));
+  // One cell per dot, two on very large screens: the rain is the show, not the clock.
+  const scale = cols >= 150 && rows >= 80 ? 2 : 1;
   const cells = new Set();
   const left = Math.floor((cols - width * scale) / 2);
   const top = Math.max(0, Math.round(rows * CENTRE - (HEIGHT * scale) / 2));
@@ -52,11 +53,15 @@ export class ClockOverlay {
     this.rng = rng;
   }
 
+  // Returns the lit cells that are no longer part of the time.
   setMask({ cells, box }, cols) {
     if (cols !== this.cols) this.levels.clear();
+    const leaving = [...this.levels.keys()].filter((cell) => !cells.has(cell));
+    for (const cell of leaving) this.levels.delete(cell);
     this.cols = cols;
     this.mask = cells;
     this.box = cells.size ? box : null;
+    return leaving;
   }
 
   count() {
@@ -67,18 +72,14 @@ export class ClockOverlay {
     this.levels = new Map([...this.mask].map((cell) => [cell, 1]));
   }
 
-  // headRow(col) tells where the rain currently is in that column.
-  step(dt, headRow) {
+  // isHeadNear(col, row) tells whether the rain is running over that cell.
+  step(dt, isHeadNear) {
     for (const cell of this.mask) {
       if (this.levels.has(cell)) continue;
-      const near = Math.abs(headRow(cell % this.cols) - Math.floor(cell / this.cols)) <= 1;
+      const near = isHeadNear(cell % this.cols, Math.floor(cell / this.cols));
       // Some light up on their own, or a sparse rain would take ages to tell the time.
       if (near || this.rng() < 1 - Math.exp(-dt * 2.2)) this.levels.set(cell, 0.2);
     }
-    for (const [cell, level] of this.levels) {
-      const next = this.mask.has(cell) ? Math.min(1, level + dt * 3) : level - dt * 1.5;
-      if (next <= 0) this.levels.delete(cell);
-      else this.levels.set(cell, next);
-    }
+    for (const [cell, level] of this.levels) this.levels.set(cell, Math.min(1, level + dt * 3));
   }
 }

@@ -1,14 +1,14 @@
-# Wake Up Tab
+# Matrix Rain New Tab
 
 A Chrome extension that turns the New Tab page into an interactive digital rain. No tracking, no external requests, no dependencies.
 
-![The rain, with its clock, the search field and a hidden message](docs/screenshot.png)
+![A bullet cutting through the slowed rain and the clock](docs/screenshot.png)
 
 ## What it does
 
-- **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down.
+- **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down while bullets cut through it at full speed.
 - **The clock is made of rain.** Digits light up as the code falls through them.
-- **Messages hide in it.** Write your own in the settings.
+- **Quotes from the Matrix trilogy hide in it.** You can add your own phrases.
 - **Red pill or blue pill.** Everything on, or just a slow rain and the time. Type `pill blue` or pick the mode in the settings.
 - **3D mode.** Fly through the rain, steering with the mouse.
 - **Search and commands.** Click the page and type: plain text goes to your default search engine.
@@ -22,7 +22,7 @@ A Chrome extension that turns the New Tab page into an interactive digital rain.
 | `theme amber` | Change colour: green, amber, ice, violet, crimson, mono |
 | `pill blue`, `3d on`, `clock off` | Switch modes |
 | `speed 1.5`, `density 0.5` | Tune the rain |
-| `say Hello` | Write in the rain |
+| `say Hello`, `quote` | Write in the rain, or call up a line from the films |
 | `settings`, `help` | Open the panels |
 | `?help` | Search for something that looks like a command |
 
@@ -54,3 +54,5 @@ Rules, layout and release process are in [AGENTS.md](AGENTS.md).
 ## Credits
 
 The first version was based on [this pen](https://codepen.io/yaclive/pen/EayLYO) by yaclive. Version 2 is a rewrite.
+
+Inspired by *The Matrix*, written and directed by the Wachowskis. The title, the characters and the quoted lines belong to their owners. This is an unofficial, free, non-commercial fan project, not affiliated with or endorsed by Warner Bros.

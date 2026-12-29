@@ -52,3 +52,9 @@ test('sanitize never shares mutable state with the defaults', () => {
   sanitize({}).phrases.push('x');
   assert.ok(!DEFAULTS.phrases.includes('x'));
 });
+
+test('the sample phrases of 2.0 are dropped, now that the film quotes are built in', () => {
+  const old = ['Wake up', 'Follow the white rabbit', 'There is no spoon', 'Free your mind', 'Knock, knock'];
+  assert.deepEqual(sanitize({ phrases: old }).phrases, []);
+  assert.deepEqual(sanitize({ phrases: [...old, 'mine'] }).phrases, [...old, 'mine']);
+});
