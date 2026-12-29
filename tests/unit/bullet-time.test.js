@@ -37,28 +37,94 @@ test('the bullet ignores slow time and flies through the target', () => {
   assert.ok(frames / 60 < 2, 'crosses in under two seconds even with the world frozen');
 });
 
-test('it leaves a straight cut of even width, which closes only as the world moves on', () => {
+const fly = (b, bullet) => { while (!b.landed(bullet)) b.step(FRAME, 0, false, target, view); };
+const wait = (b, seconds, world = 0) => { for (let i = 0; i < seconds * 60; i++) b.step(FRAME, FRAME * world, false, target, view); };
+
+test('the world holds together for a moment, then its halves slide along the cut', () => {
   const b = make();
-  assert.deepEqual(b.cuts(), []);
   b.fire(target, view);
   const [bullet] = b.bullets;
-  for (let i = 0; i < 20; i++) b.step(FRAME, 0, false, target, view);
-  const [early] = b.cuts();
-  const tip = b.position(bullet);
-  assert.ok(Math.hypot(early.x2 - tip.x, early.y2 - tip.y) < 1e-9, 'it ends at the bullet');
-  while (!b.landed(bullet)) b.step(FRAME, 0, false, target, view);
-  const [open] = b.cuts();
-  assert.equal(open.width, early.width);
-  assert.ok(open.width > 12 && open.width < 40);
-  assert.ok(Math.min(open.x1, open.x2) <= 0 && Math.max(open.x1, open.x2) >= view.width, 'edge to edge');
-  const distance = Math.abs((target.x - open.x1) * (open.y2 - open.y1) - (target.y - open.y1) * (open.x2 - open.x1)) / Math.hypot(open.x2 - open.x1, open.y2 - open.y1);
-  assert.ok(distance < 1e-6, 'through the target');
-  for (let i = 0; i < 60; i++) b.step(FRAME, 0, false, target, view);
-  assert.deepEqual(b.cuts(), [open], 'still open while the world stands still');
-  for (let i = 0; i < 24; i++) b.step(FRAME, FRAME, false, target, view);
-  assert.ok(b.cuts()[0].width < open.width);
-  for (let i = 0; i < 60; i++) b.step(FRAME, FRAME, false, target, view);
-  assert.deepEqual(b.cuts(), []);
+  assert.equal(b.slip(bullet), 0);
+  fly(b, bullet);
+  assert.equal(b.slip(bullet), 0, 'a beat of silence');
+  let last = 0;
+  for (let i = 0; i < 90; i++) {
+    b.step(FRAME, 0, false, target, view);
+    assert.ok(Math.abs(b.slip(bullet)) >= Math.abs(last) - 1e-9, 'never springs back');
+    last = b.slip(bullet);
+  }
+  assert.ok(Math.abs(last) >= 30 && Math.abs(last) <= 60, String(last));
+  wait(b, 2);
+  assert.equal(b.slip(bullet), last, 'still open while the world stands still');
+  wait(b, 0.4, 1);
+  assert.ok(Math.abs(b.slip(bullet)) < Math.abs(last));
+  wait(b, 1, 1);
+  assert.equal(b.bullets.length, 0, 'whole again');
+});
+
+test('every cut is a clear diagonal', () => {
+  const b = make();
+  for (let i = 0; i < 40; i++) {
+    b.clear();
+    b.fire(target, view);
+    const slope = Math.abs(b.bullets[0].uy);
+    assert.ok(slope > 0.1 && slope < 0.45, String(slope));
+  }
+});
+
+test('light flashes from the crack, then only an ember is left until it closes', () => {
+  const b = make();
+  b.fire(target, view);
+  const [bullet] = b.bullets;
+  assert.equal(b.leak(bullet), 0);
+  fly(b, bullet);
+  let flash = 0;
+  for (let i = 0; i < 20; i++) {
+    wait(b, FRAME);
+    flash = Math.max(flash, b.leak(bullet));
+  }
+  assert.ok(flash > 0.5 && flash <= 1, String(flash));
+  wait(b, 2);
+  const open = b.leak(bullet);
+  assert.ok(open > 0.05 && open < 0.2, String(open));
+  wait(b, 0.4, 1);
+  assert.ok(b.leak(bullet) < open);
+});
+
+test('the halves can slide either way', () => {
+  const b = make();
+  const signs = new Set();
+  for (let i = 0; i < 20; i++) {
+    b.clear();
+    b.fire(target, view);
+    fly(b, b.bullets[0]);
+    wait(b, 1);
+    signs.add(Math.sign(b.slip(b.bullets[0])));
+  }
+  assert.deepEqual([...signs].sort(), [-1, 1]);
+});
+
+test('however long time is held, only a few cuts stay open', () => {
+  const b = make();
+  for (let i = 0; i < 60 * 30; i++) {
+    b.step(FRAME, 0, true, target, view);
+    assert.ok(b.bullets.length <= 5, String(b.bullets.length));
+  }
+  assert.ok(b.fired > 10);
+});
+
+test('light runs along the path: straight, brightest at the tip, dark ahead', () => {
+  const b = make();
+  b.fire(target, view);
+  const [bullet] = b.bullets;
+  while (bullet.travelled < bullet.total * 0.6) b.step(FRAME, 0, false, target, view);
+  assert.equal(b.heat(bullet, -5, 0), 0);
+  assert.ok(b.heat(bullet, 5, 0) > 0.9);
+  assert.ok(b.heat(bullet, 200, 0) < b.heat(bullet, 50, 0));
+  assert.ok(b.heat(bullet, 50, 15) < b.heat(bullet, 50, 0));
+  assert.equal(b.heat(bullet, 50, 15), b.heat(bullet, 50, -15));
+  assert.equal(b.heat(bullet, 50, 200), 0);
+  assert.ok(b.heat(bullet, 3, 25) < b.heat(bullet, 60, 25), 'a pointed tip');
 });
 
 test('sparks fly, fall, fade and stay bounded', () => {

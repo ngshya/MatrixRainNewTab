@@ -2,7 +2,7 @@
 
 A Chrome extension that turns the New Tab page into an interactive digital rain. No tracking, no external requests, no dependencies.
 
-![A straight cut left by a bullet across the slowed rain and the clock](docs/screenshot.png)
+![A bullet lighting up the code as it cuts through the slowed rain and the clock](docs/screenshot.png)
 
 | 3D mode | A glitch | A line from the films |
 |---|---|---|
@@ -10,7 +10,7 @@ A Chrome extension that turns the New Tab page into an interactive digital rain.
 
 ## What it does
 
-- **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down while unseen bullets cut straight through it at full speed.
+- **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down while bullets at full speed cut the whole picture into sliding shards.
 - **The clock is made of rain.** Digits light up as the code falls through them.
 - **Quotes from the Matrix trilogy hide in it.** You can add your own phrases.
 - **Red pill or blue pill.** Everything on, or just a slow rain and the time. Type `pill blue` or pick the mode in the settings.

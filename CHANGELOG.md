@@ -2,7 +2,7 @@
 
 ## 2.2.0
 
-- Bullets leave only a straight cut in the slowed rain, slicing glyphs in half: no more shockwave or loose glyphs around it
+- Bullet time breaks the picture: a dart of glowing code crosses the dark, then the halves of the screen, clock included, slide apart along the cut. More shots, more shards; everything joins again when time restarts
 - 70 quotes from the trilogy, up from 29, and no character names under them
 
 ## 2.1.0
