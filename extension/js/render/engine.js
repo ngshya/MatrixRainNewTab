@@ -17,6 +17,8 @@ import { Atlas, fontFor } from './atlas.js';
 const CELL = 16;
 const FAR_CELL = 10;
 const FAR_LEVEL = 0.32;
+const FAR_DENSITY = 0.6; // it has 2.5 times the cells, and is barely noticed
+const INVISIBLE = 0.035;
 const MAX_STEP = 0.05;
 const CLOCK_CHECK = 0.25;
 const THE_ONE_SECONDS = 15;
@@ -44,7 +46,7 @@ export class Engine {
     this.options = this.#effective();
     const grid = { cols: 0, rows: 0 };
     this.near = new RainField({ ...grid, rng, density: this.options.density });
-    this.far = new RainField({ ...grid, rng, density: this.options.density });
+    this.far = new RainField({ ...grid, rng, density: this.options.density * FAR_DENSITY });
     this.messages = new MessageDirector({ ...grid, rng, phrases: [] });
     this.cat = new DejaVu(grid);
     this.infection = new Infection({ cols: 0, rng });
@@ -65,7 +67,8 @@ export class Engine {
   #applyOptions() {
     this.options = this.#effective();
     const { density, messages, quotes, phrases, view, pointer } = this.options;
-    this.near.density = this.far.density = density;
+    this.near.density = density;
+    this.far.density = density * FAR_DENSITY;
     this.messages.setPhrases(messages ? [...(quotes ? QUOTES : []), ...phrases.map((text) => ({ text }))] : []);
     if (!pointer) this.forces.clear();
     if (view === '3d' && !this.reducedMotion) {
@@ -314,6 +317,7 @@ export class Engine {
   #glyph(atlas, size, x, y, level, row, glyph) {
     const { ctx } = this;
     const at = this.forces.apply(x, y);
+    if (level + at.boost < INVISIBLE) return;
     ctx.globalAlpha = Math.min(1, (level + at.boost * Math.min(1, level * 2)) * this.options.brightness);
     atlas.draw(ctx, row, at.scramble ? (glyph + this.rng()) % 1 : glyph, at.x, at.y, size);
   }
