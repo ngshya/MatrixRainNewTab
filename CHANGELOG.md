@@ -3,7 +3,7 @@
 ## 2.1.0
 
 - The name is Matrix Rain New Tab again, with credit to the film
-- Bullet time has bullets: solids made of spinning code that come out of the depth at full speed and cut through the slowed rain
+- Bullet time has bullets: you never see them, only the shockwave that lights up the code in the air and the cut they leave in the slowed rain
 - Wilder rain: crawling and sprinting streams, sudden stalls, uneven lengths and brightness
 - 29 quotes from the trilogy, with who says them; your own phrases are added to them
 - Clicks knock glyphs out of the rain, and each minute of the clock crumbles into the next

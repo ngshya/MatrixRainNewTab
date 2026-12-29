@@ -5,9 +5,13 @@ const REACH = 92;
 const GAP = 24;
 const HEAL = 0.8;
 const MAX_ANGLE = 0.2;
+const CONE = 0.36; // how fast the shockwave opens
+const CONE_WIDTH = 15;
+const CONE_LENGTH = 620;
 
 // Bullets live in real time while the rain is in slow motion. Each one leaves a
-// cut along its path, which closes in the time of the rain. CSS pixels, seconds.
+// cut along its path, which closes in the time of the rain. The bullet itself is
+// never drawn: only what it does to the code around it. CSS pixels, seconds.
 export class Ballistics {
   bullets = [];
   fired = 0;
@@ -59,6 +63,27 @@ export class Ballistics {
       bullet.healed += world;
     }
     this.bullets = this.bullets.filter((bullet) => !this.landed(bullet) || bullet.healed < HEAL);
+  }
+
+  // How much the shockwave lights up the point x, y, from 0 to 1.
+  glow(x, y) {
+    let total = 0;
+    for (const bullet of this.bullets) {
+      if (this.landed(bullet)) continue;
+      const { x: x0, y: y0, ux, uy, travelled } = bullet;
+      const behind = travelled - (x - x0) * ux - (y - y0) * uy;
+      if (behind < 0 || behind > CONE_LENGTH) continue;
+      const distance = Math.abs((y - y0) * ux - (x - x0) * uy);
+      const width = (CONE_WIDTH + behind * 0.05) * this.scaleAt(bullet, travelled);
+      // A bright front, and a fainter echo inside it.
+      for (let echo = 0; echo < 2; echo++) {
+        const start = behind - echo * 110;
+        if (start < 0) break;
+        const closeness = 1 - Math.abs(distance - start * CONE) / width;
+        if (closeness > 0) total += 1.25 * closeness * (1 - behind / CONE_LENGTH) ** 1.3 / (1 + echo * 1.2);
+      }
+    }
+    return Math.min(1, total);
   }
 
   // Adds to out the push received by a glyph whose resting place is x, y.

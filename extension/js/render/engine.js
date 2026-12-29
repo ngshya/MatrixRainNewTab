@@ -1,5 +1,4 @@
 import { Ballistics } from '../core/ballistics.js';
-import { forEachBulletGlyph, forEachWakeGlyph } from '../core/bullet-shape.js';
 import { ClockOverlay, clockMask, formatTime } from '../core/clock.js';
 import { DejaVu } from '../core/dejavu.js';
 import { effective } from '../core/effective.js';
@@ -19,8 +18,8 @@ const CELL = 16;
 const FAR_CELL = 10;
 const FAR_LEVEL = 0.32;
 const FAR_DENSITY = 0.6; // it has 2.5 times the cells, and is barely noticed
-const BULLET_LENGTH = 170;
 const INVISIBLE = 0.035;
+const FAINT = 0.1;
 const MAX_STEP = 0.05;
 const CLOCK_CHECK = 0.25;
 const THE_ONE_SECONDS = 15;
@@ -285,7 +284,7 @@ export class Engine {
     this.#drawCat();
     this.#drawMessages();
     this.#drawSparks();
-    this.#drawBullets();
+    this.#drawShock();
     ctx.globalAlpha = 1;
   }
 
@@ -433,25 +432,20 @@ export class Engine {
     });
   }
 
-  // Made of the same glyphs as everything else, only smaller and denser.
-  #drawBullets() {
-    const { ctx, ballistics, farAtlas } = this;
-    for (const bullet of ballistics.bullets) {
-      if (ballistics.landed(bullet)) continue;
-      const { x, y } = ballistics.position(bullet);
-      const { ux, uy, travelled } = bullet;
-      const scale = ballistics.scaleAt(bullet, travelled);
-      const length = BULLET_LENGTH * scale;
-      const size = FAR_CELL * scale;
-      const spin = travelled / 420;
-      // Upright whichever way it flies, or the light would come from below.
-      const flip = ux < 0 ? -1 : 1;
-      const put = (along, across, level, row, glyph) => {
-        ctx.globalAlpha = level;
-        farAtlas.draw(ctx, row, glyph, x + ux * along - uy * across * flip, y + uy * along + ux * across * flip, size);
-      };
-      forEachWakeGlyph(spin, (behind, across, level, glyph) => put(-(0.5 + behind) * length, across * length, level, BODY, glyph));
-      forEachBulletGlyph(spin, (along, across, light, glyph) => put(along * length, across * length, light, light > 0.62 ? HEAD : BODY, (glyph + travelled / 900) % 1));
+  // The air is made of code too: the shockwave of a bullet makes it visible.
+  #drawShock() {
+    const { ballistics, far, farAtlas } = this;
+    if (!ballistics.bullets.some((bullet) => !ballistics.landed(bullet))) return;
+    // On the finer grid, or the front would look like stairs.
+    for (let row = 0; row < far.rows; row++) {
+      for (let col = 0; col < far.cols; col++) {
+        const x = (col + 0.5) * FAR_CELL;
+        const y = (row + 0.5) * FAR_CELL;
+        const level = ballistics.glow(x, y);
+        const glyph = far.glyph(col, row);
+        // The weaker it gets, the more glyphs are missing: it dissolves, and costs half.
+        if (level > FAINT && glyph < level * 1.7) this.#glyph(farAtlas, FAR_CELL, x, y, level, level > 0.6 ? HEAD : BODY, (glyph * 7 + level) % 1);
+      }
     }
   }
 }

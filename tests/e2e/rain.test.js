@@ -23,9 +23,14 @@ test('resizing keeps a single animation loop and fills the window', async ({ pag
   expect(await page.locator('#rain').evaluate((c) => [c.clientWidth, c.clientHeight])).toEqual([1200, 700]);
 });
 
-test('the work per frame stays within budget, in both views', async ({ page }) => {
-  for (const view of ['3d off', '3d on']) {
-    await run(page, view);
+test('the work per frame stays within budget, in both views and in bullet time', async ({ page }) => {
+  for (const view of ['3d off', '3d on', 'bullet time']) {
+    if (view === 'bullet time') {
+      await run(page, '3d off');
+      await page.mouse.move(640, 250);
+      await page.mouse.down();
+      await page.waitForTimeout(700);
+    } else await run(page, view);
     await page.evaluate(() => { window.frames_.cost.length = 0; });
     await page.waitForTimeout(1000);
     const cost = await page.evaluate(() => window.frames_.cost.sort((a, b) => a - b));
@@ -72,29 +77,18 @@ test('holding the mouse slows time down', async ({ page }) => {
   await expect(page.locator('html')).not.toHaveAttribute('data-bullet-time');
 });
 
-test('a bullet crosses the screen during bullet time, and only then', async ({ page }) => {
-  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, clock: false } }));
-  // The bullet is the only solid thing on the page: look for the fullest small window.
-  const solid = () => page.locator('#rain').evaluate((canvas) => {
-    const { width, height } = canvas;
-    const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
-    let best = 0;
-    for (let y = 0; y + 16 < height; y += 8) {
-      for (let x = 0; x + 48 < width; x += 16) {
-        let lit = 0;
-        for (let dy = 0; dy < 16; dy += 2) for (let dx = 0; dx < 48; dx += 2) if (data[((y + dy) * width + x + dx) * 4 + 1] > 90) lit++;
-        best = Math.max(best, lit / 192);
-      }
-    }
-    return best;
-  });
-  await page.waitForTimeout(1500);
-  expect(await solid()).toBeLessThan(0.4);
+test('a bullet sends its shockwave through the rain during bullet time, and only then', async ({ page }) => {
+  await page.evaluate(() => chrome.storage.sync.set({ settings: { messages: false, easterEggs: false, pointer: false, ambient: false, density: 0.2 } }));
+  await page.waitForTimeout(500);
+  const lit = async () => (await canvasPixels(page)).lit;
   await page.mouse.move(640, 250);
   await page.mouse.down();
-  await expect.poll(solid, { intervals: [30], timeout: 8000 }).toBeGreaterThan(0.45);
+  await expect(page.locator('html')).toHaveAttribute('data-bullet-time', '');
+  // The rain is nearly still now: only the shockwave can light this much at once.
+  const still = await lit();
+  await expect.poll(lit, { intervals: [30], timeout: 8000 }).toBeGreaterThan(still * 1.25);
   await page.mouse.up();
-  await expect.poll(solid, { timeout: 5000 }).toBeLessThan(0.4);
+  await expect.poll(lit, { timeout: 8000 }).toBeLessThan(still * 1.25);
 });
 
 test('quotes from the films can be called up', async ({ page }) => {
