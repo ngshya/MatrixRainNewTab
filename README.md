@@ -9,7 +9,7 @@ A Chrome extension that turns the New Tab page into an interactive digital rain.
 - **The rain reacts.** It bends around the pointer, a click sends a shockwave, holding the button slows time down.
 - **The clock is made of rain.** Digits light up as the code falls through them.
 - **Messages hide in it.** Write your own in the settings.
-- **Red pill or blue pill.** Everything on, or just a slow rain and the time.
+- **Red pill or blue pill.** Everything on, or just a slow rain and the time. Type `pill blue` or pick the mode in the settings.
 - **3D mode.** Fly through the rain, steering with the mouse.
 - **Search and commands.** Click the page and type: plain text goes to your default search engine.
 - **Quick links, six colours,** and a rain that gets heavier at night. A few things are not listed here.

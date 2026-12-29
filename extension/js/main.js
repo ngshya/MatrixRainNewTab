@@ -49,9 +49,6 @@ function show() {
   root.dataset.pill = settings.pill;
   showColours();
   time.hidden = !settings.clock;
-  for (const pill of document.querySelectorAll('[data-pill-choice]')) {
-    pill.setAttribute('aria-pressed', String(pill.dataset.pillChoice === settings.pill));
-  }
   const links = JSON.stringify(settings.links);
   if (links !== shownLinks) renderLinks(settings.links, { rng, canDecode });
   shownLinks = links;
@@ -83,10 +80,6 @@ const actions = {
   help: () => help.open(),
 };
 const search = createSearch({ rng, canDecode, onCommand: (command) => actions[command.type](command) });
-
-for (const pill of document.querySelectorAll('[data-pill-choice]')) {
-  pill.addEventListener('click', () => update({ pill: pill.dataset.pillChoice }));
-}
 
 const konami = createSequence(KONAMI);
 document.addEventListener('keyup', ({ key }) => {

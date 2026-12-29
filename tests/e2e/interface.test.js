@@ -58,9 +58,10 @@ test('open tabs follow each other', async ({ page, openTab }) => {
 });
 
 test('the blue pill hides the extras until you type, and is remembered', async ({ page, openTab }) => {
-  await page.getByRole('button', { name: 'Blue pill' }).click();
+  await expect(page.getByRole('button', { name: /pill/i })).toHaveCount(0);
+  await run(page, 'pill blue');
+  await page.mouse.click(300, 150);
   await expect(page.locator('html')).toHaveAttribute('data-pill', 'blue');
-  await expect(page.getByRole('button', { name: 'Blue pill' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#search')).toHaveCSS('opacity', '0');
   await page.mouse.click(300, 150);
   await page.keyboard.type('hi');
@@ -69,7 +70,9 @@ test('the blue pill hides the extras until you type, and is remembered', async (
   await page.waitForTimeout(600);
   const next = await openTab();
   await expect(next.locator('html')).toHaveAttribute('data-pill', 'blue');
-  await next.getByRole('button', { name: 'Red pill' }).click();
+  await next.getByRole('button', { name: 'Settings' }).click();
+  await next.getByLabel('Mode').selectOption('red');
+  await next.keyboard.press('Escape');
   await expect(next.locator('#search')).toHaveCSS('opacity', '1');
 });
 
