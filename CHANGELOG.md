@@ -2,6 +2,7 @@
 
 ## 2.2.2
 
+- Bullet time is smoother on slow computers: the rain is no longer drawn again on every frame while it stands still
 - Security policy: how to report a vulnerability in private
 
 ## 2.2.1
