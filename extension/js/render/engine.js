@@ -265,11 +265,10 @@ export class Engine {
     const broken = ballistics.bullets.some((bullet) => Math.abs(ballistics.slip(bullet)) > STILL);
     // The rain hardly moves in bullet time: its picture lasts a few frames,
     // while shards and light are drawn on every one.
-    const frozen = this.time.scale < 0.1;
-    const fresh = frozen && this.#wholeAge < 2 && whole.width === canvas.width && whole.height === canvas.height;
+    const fresh = broken && this.time.scale < 0.1 && this.#wholeAge < 2 && whole.width === canvas.width && whole.height === canvas.height;
     this.#wholeAge = fresh ? this.#wholeAge + 1 : 0;
     if (!fresh) this.#drawScene();
-    if (broken || frozen) {
+    if (broken) {
       if (!fresh) this.#copyScene();
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#000';

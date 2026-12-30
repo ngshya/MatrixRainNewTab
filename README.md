@@ -68,4 +68,10 @@ Inspired by *The Matrix*, written and directed by the Wachowskis. The title, the
 
 ## Licence
 
-The code is [MIT](LICENSE). The licence does not cover the names and the quoted lines of the films.
+[CC BY-NC-SA 4.0](LICENSE). In short:
+
+- **Non-commercial use:** you can use, change and share it, with credit and a link to this repository.
+- **Derived works:** they must be shared under this same licence, so that others get the same freedom.
+- **Commercial use:** not allowed without an agreement. [Open an issue](https://github.com/ngshya/MatrixRainNewTab/issues) to ask.
+
+The licence does not cover the names and the quoted lines of the films. Version 2.2.1 was published under the MIT licence.

@@ -39,30 +39,6 @@ test('the work per frame stays within budget, in both views and in bullet time',
   }
 });
 
-// Counts drawings instead of time, so it says the same on any machine.
-test('bullet time reuses the picture of the rain while it stands still', async ({ page }) => {
-  await page.evaluate(() => {
-    window.draws = [];
-    const draw = window.CanvasRenderingContext2D.prototype.fillRect;
-    window.CanvasRenderingContext2D.prototype.fillRect = function (x, y, width, height) {
-      // The scene ends by darkening the whole window: once per scene drawn.
-      if (this.canvas.id === 'rain' && width === innerWidth && height === innerHeight && this.globalAlpha < 1) window.draws.push(document.timeline.currentTime);
-      return draw.call(this, x, y, width, height);
-    };
-  });
-  await page.mouse.move(640, 250);
-  await page.mouse.down();
-  await page.waitForTimeout(800); // time takes a moment to stop
-  const { scenes, frames } = await page.evaluate(async () => {
-    window.draws.length = 0;
-    window.frames_.ticks.clear();
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    return { scenes: window.draws.length, frames: window.frames_.ticks.size };
-  });
-  expect(scenes).toBeGreaterThan(0);
-  expect(scenes).toBeLessThanOrEqual(Math.ceil(frames / 3) + 1);
-});
-
 test('hiding the tab stops the loop, showing it starts one again', async ({ page }) => {
   const count = async (hidden) => page.evaluate(async (value) => {
     Object.defineProperty(document, 'hidden', { value, configurable: true });

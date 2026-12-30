@@ -50,7 +50,10 @@ test('the privacy policy and the submission notes cover every permission', () =>
 });
 
 test('there is a licence, the same everywhere', () => {
-  assert.match(read('LICENSE'), /^MIT License/);
-  assert.equal(JSON.parse(read('package.json')).license, 'MIT');
-  assert.match(read('README.md'), /\[MIT\]\(LICENSE\)/);
+  assert.match(read('LICENSE'), /Attribution-NonCommercial-ShareAlike 4\.0 International/);
+  assert.match(read('LICENSE'), /Commercial use/);
+  assert.equal(JSON.parse(read('package.json')).license, 'CC-BY-NC-SA-4.0');
+  assert.match(read('README.md'), /\[CC BY-NC-SA 4\.0\]\(LICENSE\)/);
+  // Non-commercial terms are not open source, so nothing may claim it.
+  for (const file of ['README.md', 'store/description.txt', 'store/README.md']) assert.doesNotMatch(read(file), /open.source/i, file);
 });
