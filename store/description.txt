@@ -29,7 +29,7 @@ LIGHT AND PRIVATE
 • No ads, no tracking, no account, no data collected
 • Only two permissions: search and storage
 • It stops when the tab is hidden, and shows a still picture if your system asks for reduced motion
-• Free and open source: https://github.com/ngshya/MatrixRainNewTab
+• Free, with public source code: https://github.com/ngshya/MatrixRainNewTab
 
 Tip: the browser gives the keyboard to the address bar when a tab opens, so click the page once before typing in it.
 

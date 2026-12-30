@@ -2,6 +2,8 @@
 
 ## 2.2.2
 
+- Bullet time is smoother on slow computers: the rain is no longer drawn again on every frame while it stands still
+- New licence: free for non-commercial use, shared derived works must publish their source code under the same licence, commercial use needs an agreement
 - Security policy: how to report a vulnerability in private
 
 ## 2.2.1

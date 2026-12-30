@@ -1,21 +1,130 @@
-MIT License
+Matrix Rain New Tab License 1.0
 
 Copyright (c) 2021-2026 ngshya
+https://github.com/ngshya/MatrixRainNewTab
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+In short, and without legal effect: use it, change it and share it for free,
+as long as nobody makes money from it. If you share your version, share its
+source code under these same terms. For anything commercial, ask first.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+1. Definitions
+
+"Software" means the code, texts and pictures in the repository above, in any
+form, except what section 9 leaves out.
+
+"Author" means the copyright holder named above.
+
+"You" means the person or organisation using the permissions given here.
+
+"Derived Work" means any work based on the Software or containing a
+substantial part of it, changed or not, including translations to other
+programming languages.
+
+"Source Code" means the form of a work that people prefer for making changes
+to it, with everything needed to build and run it. Minified, bundled,
+obfuscated or compiled code is not Source Code, unless the work was written
+that way.
+
+"Share" means to give a copy to anyone else or make one available in any way,
+including extension stores, websites and downloads, or to let others use the
+work over a network.
+
+"Commercial Use" means any use primarily intended for, or directed towards,
+commercial advantage or payment. Section 3 gives examples.
+
+
+2. Non-commercial use
+
+The Author gives You a worldwide, free, non-exclusive permission to use, copy,
+change and Share the Software and Derived Works, for any purpose other than
+Commercial Use, on the conditions of this license. It covers the copyright in
+the Software and any patent claim of the Author that the Software itself would
+infringe.
+
+Always allowed, for anyone: installing and using the Software, unchanged, as
+the new tab page of a browser, at home or at work; studying the code;
+teaching; personal projects; academic research.
+
+
+3. Commercial use
+
+Commercial Use is not permitted by this license. It needs a separate written
+agreement with the Author, who is free to refuse it or to set its terms.
+
+Examples of Commercial Use:
+
+  a. selling the Software or a Derived Work, or charging for access to it;
+  b. showing advertising, sponsored content or affiliate links in it;
+  c. collecting data through it to sell or to use for profit;
+  d. including it, or a part of it, in a paid product or service, or in one
+     that promotes a business;
+  e. changing it, or having it changed, for use in the activity of a business.
+
+To ask for an agreement, open an issue:
+https://github.com/ngshya/MatrixRainNewTab/issues
+
+
+4. Credit
+
+If You Share the Software or a Derived Work, You must:
+
+  a. keep the copyright notice above and include a copy of this license;
+  b. credit "ngshya" with a link to the repository above, where users can
+     reasonably find it;
+  c. say clearly whether You made changes;
+  d. not suggest that the Author endorses You or Your work.
+
+
+5. Sharing the source
+
+If You Share a Derived Work, You must:
+
+  a. license the whole Derived Work under this same license, at no charge;
+  b. make its complete Source Code publicly available, at no charge, from the
+     moment You Share it and for as long as You do;
+  c. tell those who receive it where that Source Code is;
+  d. add no terms or technical measures that take away the permissions given
+     by this license.
+
+Independent libraries that a Derived Work only uses, and that are available to
+everyone on their own terms, keep their own licenses.
+
+Everyone who receives a copy from You gets a license to the Software directly
+from the Author, on these same terms.
+
+Changes that You never Share do not have to be published.
+
+
+6. Contributions
+
+If You propose a change for inclusion in the repository above, You keep Your
+copyright, You confirm that You have the right to propose it, and You allow the
+Author to use, change, Share and license it on any terms, commercial ones
+included.
+
+
+7. End of the license
+
+If You break this license, Your permissions end. They come back if You repair
+the breach within 30 days of learning about it. The permissions of those who
+received copies from You continue, as long as they respect this license.
+
+
+8. No warranty
+
+The Software is provided as it is, without warranty of any kind, express or
+implied. As far as the law allows, the Author is not liable for any damage or
+claim arising from the Software, from its use or from this license.
+
+
+9. What this license leaves out
+
+This license does not cover names, trademarks and quoted lines belonging to
+others, including those of the films that inspired the Software, nor any
+third-party material, which stays under its own terms.
+
+It does not limit the rights that the law gives You regardless of any license,
+such as quotation or private copying.
+
+If a part of this license cannot be enforced, the rest stays in force.

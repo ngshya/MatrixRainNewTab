@@ -50,7 +50,12 @@ test('the privacy policy and the submission notes cover every permission', () =>
 });
 
 test('there is a licence, the same everywhere', () => {
-  assert.match(read('LICENSE'), /^MIT License/);
-  assert.equal(JSON.parse(read('package.json')).license, 'MIT');
-  assert.match(read('README.md'), /\[MIT\]\(LICENSE\)/);
+  const licence = read('LICENSE');
+  assert.match(licence, /^Matrix Rain New Tab License 1\.0/);
+  for (const heading of ['Non-commercial use', 'Sharing the source', 'Commercial use', 'No warranty']) assert.match(licence, new RegExp(`^\\d+\\. ${heading}$`, 'm'), heading);
+  assert.match(licence, /github\.com\/ngshya\/MatrixRainNewTab\/issues/);
+  assert.equal(JSON.parse(read('package.json')).license, 'SEE LICENSE IN LICENSE');
+  assert.match(read('README.md'), /\[Matrix Rain New Tab License 1\.0\]\(LICENSE\)/);
+  // Non-commercial terms are not open source, so nothing may claim it.
+  for (const file of ['README.md', 'store/description.txt', 'store/README.md']) assert.doesNotMatch(read(file), /open.source/i, file);
 });
