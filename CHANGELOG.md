@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- Security policy: how to report a vulnerability in private
+
 ## 2.2.1
 
 - New icon: a glyph of light, cut in two
